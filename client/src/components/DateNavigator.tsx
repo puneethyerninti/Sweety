@@ -5,6 +5,7 @@ import {
   getTodayYMD,
   shiftYMD,
 } from '../lib/dates';
+import { Button } from './ui/button';
 
 interface DateNavigatorProps {
   date: string;
@@ -25,18 +26,19 @@ export function DateNavigator({ date, onChange, compact = false }: DateNavigator
 
   return (
     <div className="inline-flex flex-wrap items-center gap-2">
-      <div className="inline-flex items-center rounded-full border border-line bg-paper p-1 shadow-[0_1px_2px_rgba(19,42,32,0.04)]">
-        <button
+      <div className="bg-card inline-flex items-center rounded-lg border p-0.5 shadow-xs">
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={handlePrev}
           aria-label="Previous day"
-          className="rounded-full p-2 text-ink-secondary transition-colors hover:bg-sand hover:text-ink"
         >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
+          <ChevronLeft className="size-4" />
+        </Button>
 
-        <label className="relative flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-ivory">
-          <Calendar className="h-3.5 w-3.5 shrink-0 text-forest" />
+        <label className="hover:bg-accent relative flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-colors">
+          <Calendar className="text-muted-foreground size-3.5 shrink-0" />
           <span className="tabular-nums whitespace-nowrap">
             {compact ? formatReadableDate(date) : relLabel}
           </span>
@@ -55,25 +57,22 @@ export function DateNavigator({ date, onChange, compact = false }: DateNavigator
           />
         </label>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={handleNext}
           disabled={isToday}
           aria-label="Next day"
-          className="rounded-full p-2 text-ink-secondary transition-colors hover:bg-sand hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
         >
-          <ChevronRight className="h-4 w-4" />
-        </button>
+          <ChevronRight className="size-4" />
+        </Button>
       </div>
 
       {!isToday && (
-        <button
-          type="button"
-          onClick={() => onChange(today)}
-          className="rounded-full border border-sage-strong bg-sage px-3.5 py-2 text-xs font-semibold text-sage-ink transition-colors hover:bg-sage-strong"
-        >
+        <Button type="button" variant="secondary" size="sm" onClick={() => onChange(today)}>
           Back to today
-        </button>
+        </Button>
       )}
     </div>
   );

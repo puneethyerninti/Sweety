@@ -144,6 +144,38 @@ describe('ReadingModal validation and error handling', () => {
       expect(matches.length).toBeGreaterThanOrEqual(1);
     });
   });
+
+  it('shows max 4 readings per day notice when all four slots are already logged', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/readings?')) {
+        return new Response(
+          JSON.stringify({
+            readings: [
+              { id: '1', userId: 'u1', date: '2026-10-15', slot: 'morning', value: 92, createdAt: '', updatedAt: '' },
+              { id: '2', userId: 'u1', date: '2026-10-15', slot: 'after_breakfast', value: 124, createdAt: '', updatedAt: '' },
+              { id: '3', userId: 'u1', date: '2026-10-15', slot: 'after_lunch', value: 132, createdAt: '', updatedAt: '' },
+              { id: '4', userId: 'u1', date: '2026-10-15', slot: 'after_dinner', value: 118, createdAt: '', updatedAt: '' },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    renderWithProviders(
+      <ReadingModal
+        open
+        mode="create"
+        initialDate="2026-10-15"
+        initialSlot="morning"
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText('You can add only 4 readings per day.')).toBeInTheDocument();
+  });
 });
 
 describe('FourMoments timeline', () => {

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 type ToastVariant = 'success' | 'error';
 
@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-none fixed bottom-20 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0"
+        className="pointer-events-none fixed bottom-20 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2 md:right-6 md:bottom-6 md:left-auto md:translate-x-0"
       >
         {toasts.map((toast) => {
           const isSuccess = toast.variant === 'success';
@@ -45,27 +45,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               role="status"
-              className={`pointer-events-auto animate-fade-in flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-[var(--shadow-popover)] ${
+              className={`pointer-events-auto flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
                 isSuccess
-                  ? 'border-sage-strong bg-forest text-ivory'
-                  : 'border-coral-line bg-coral-soft text-ink'
+                  ? 'bg-popover text-popover-foreground border-border'
+                  : 'border-destructive/40 bg-destructive/10 text-destructive'
               }`}
             >
               {isSuccess ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#9EC4AB]" />
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
               ) : (
-                <AlertCircle className="h-4 w-4 shrink-0 text-coral" />
+                <AlertCircle className="size-4 shrink-0 text-destructive" />
               )}
               <span className="flex-1">{toast.message}</span>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Dismiss notification"
-                className={`rounded-md p-0.5 transition-colors ${
-                  isSuccess ? 'text-ivory/70 hover:text-ivory' : 'text-ink-muted hover:text-ink'
-                }`}
+                className="text-muted-foreground hover:text-foreground rounded-md p-0.5 transition-colors"
               >
-                <X className="h-4 w-4" />
+                <X className="size-4" />
               </button>
             </div>
           );

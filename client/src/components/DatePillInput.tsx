@@ -1,5 +1,6 @@
 import { Calendar } from 'lucide-react';
 import { formatReadableDate } from '../lib/dates';
+import { Label } from './ui/label';
 
 interface DatePillInputProps {
   id: string;
@@ -11,10 +12,6 @@ interface DatePillInputProps {
   onChange: (value: string) => void;
 }
 
-/**
- * Clean custom-formatted date picker control that hides raw browser dd-mm-yyyy
- * placeholders behind readable editorial formatting while preserving native picker accessibility.
- */
 export function DatePillInput({
   id,
   label,
@@ -25,15 +22,15 @@ export function DatePillInput({
   onChange,
 }: DatePillInputProps) {
   return (
-    <div>
-      <label htmlFor={id} className="block text-[11px] font-medium text-ink-muted uppercase tracking-wider">
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-muted-foreground text-xs">
         {label}
-      </label>
-      <div className="relative mt-1.5 flex h-[40px] items-center justify-between gap-2 rounded-xl border border-line bg-ivory/75 px-3.5 text-sm transition-colors hover:border-line-strong focus-within:border-forest-soft focus-within:bg-paper">
-        <span className={value ? 'font-medium text-ink tabular-nums' : 'text-ink-muted'}>
+      </Label>
+      <div className="border-input bg-background hover:border-ring/60 focus-within:border-ring focus-within:ring-ring/50 relative flex h-9 items-center justify-between gap-2 rounded-md border px-3 text-sm shadow-xs transition-colors focus-within:ring-[3px]">
+        <span className={value ? 'font-medium tabular-nums' : 'text-muted-foreground'}>
           {value ? formatReadableDate(value) : placeholder}
         </span>
-        <Calendar className="h-4 w-4 shrink-0 text-ink-muted" />
+        <Calendar className="text-muted-foreground size-4 shrink-0" />
         <input
           id={id}
           type="date"

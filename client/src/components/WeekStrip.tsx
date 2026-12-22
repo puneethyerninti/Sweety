@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { useMemo } from 'react';
 import { useReadings } from '../hooks/useReadings';
 import { getTodayYMD, shiftYMD } from '../lib/dates';
@@ -11,13 +10,12 @@ interface WeekStripProps {
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
- * Interactive 7-day calendar ribbon showing real daily completion dots
- * pulled directly from PostgreSQL readings for each visible day.
+ * Interactive 7-day calendar ribbon showing real daily completion pips
+ * pulled from PostgreSQL readings for each visible day.
  */
 export function WeekStrip({ selectedDate, onSelectDate }: WeekStripProps) {
   const today = getTodayYMD();
 
-  // Anchor the 7-day window so selectedDate is always visible without exceeding today
   const endDate = useMemo(() => {
     const plus3 = shiftYMD(selectedDate, 3);
     return plus3 > today ? today : plus3;
@@ -53,7 +51,7 @@ export function WeekStrip({ selectedDate, onSelectDate }: WeekStripProps) {
 
   return (
     <div
-      className="grid grid-cols-7 gap-1.5 rounded-2xl border border-ivory/15 bg-ivory/[0.07] p-1.5"
+      className="bg-card grid grid-cols-7 gap-1 rounded-xl border p-1 shadow-xs"
       role="group"
       aria-label="7-day journal calendar ribbon"
     >
@@ -67,47 +65,39 @@ export function WeekStrip({ selectedDate, onSelectDate }: WeekStripProps) {
             onClick={() => onSelectDate(day.ymd)}
             aria-pressed={isSelected}
             aria-label={`${day.weekday} ${day.dayNum}, ${day.count} of 4 moments recorded`}
-            className={`relative flex flex-col items-center rounded-xl px-1 py-2.5 transition-colors ${
-              isSelected ? 'text-forest' : 'text-ivory/80 hover:bg-ivory/[0.08] hover:text-ivory'
+            className={`flex flex-col items-center rounded-lg px-1 py-2 transition-colors ${
+              isSelected
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'text-foreground hover:bg-accent hover:text-accent-foreground'
             }`}
           >
-            {isSelected && (
-              <motion.span
-                layoutId="week-strip-selected"
-                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-ivory shadow-sm"
-              />
-            )}
             <span
-              className={`relative z-10 text-[10px] font-medium uppercase tracking-wide ${
-                isSelected ? 'text-ink-muted' : 'text-[#A9C0B0]'
+              className={`font-mono-meta text-[10px] font-medium uppercase ${
+                isSelected ? 'text-primary-foreground/75' : 'text-muted-foreground'
               }`}
             >
               {day.weekday}
             </span>
-            <span className="relative z-10 mt-1 font-display text-base font-medium tabular-nums">
+            <span className="mt-1 font-mono-meta text-sm font-semibold tabular-nums">
               {day.dayNum}
             </span>
-            {/* 4-pip completion dots */}
-            <div className="relative z-10 mt-1.5 flex items-center gap-0.5">
+            <div className="mt-1.5 flex items-center gap-0.5">
               {[0, 1, 2, 3].map((pip) => (
                 <span
                   key={pip}
-                  className={`h-1 w-1 rounded-full ${
+                  className={`size-1 rounded-full ${
                     pip < day.count
                       ? isSelected
-                        ? 'bg-coral'
-                        : 'bg-[#9EC4AB]'
+                        ? 'bg-emerald-400 dark:bg-emerald-600'
+                        : 'bg-emerald-500'
                       : isSelected
-                        ? 'bg-line-strong'
-                        : 'bg-ivory/20'
+                        ? 'bg-primary-foreground/25'
+                        : 'bg-border'
                   }`}
                 />
               ))}
             </div>
-            {isToday && !isSelected && (
-              <span className="sr-only">(Today)</span>
-            )}
+            {isToday && !isSelected && <span className="sr-only">(Today)</span>}
           </button>
         );
       })}

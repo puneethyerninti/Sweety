@@ -1,14 +1,24 @@
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatePillInput } from '../components/DatePillInput';
-import { CountUpNumber } from '../components/motion/CountUpNumber';
 import { ReadingsSkeleton } from '../components/motion/EditorialSkeleton';
-import { SplitHeadline } from '../components/motion/SplitHeadline';
 import { ReadingModal } from '../components/ReadingModal';
 import { EmptyState, ErrorBanner } from '../components/StateViews';
 import { useToast } from '../components/Toast';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Separator } from '../components/ui/separator';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useDeleteReading, useReadings } from '../hooks/useReadings';
 import { SLOT_LIST, SLOT_META } from '../lib/constants';
 import { formatDayWithWeekday, formatReadableDate, getTodayYMD, shiftYMD } from '../lib/dates';
@@ -117,21 +127,17 @@ export function ReadingsPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono-meta text-[11px] font-medium tracking-[0.14em] text-coral uppercase">
+          <p className="font-mono-meta text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
             Journal Ledger
           </p>
-          <SplitHeadline
-            text="Readings"
-            className="font-display mt-1 text-3xl font-medium tracking-tight text-ink sm:text-[2.3rem]"
-          />
-          <p className="mt-1 text-sm text-ink-secondary">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Readings</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
             Every saved moment organized chronologically across your four daily checkpoints.
           </p>
         </div>
 
-        <motion.button
+        <Button
           type="button"
-          whileTap={{ scale: 0.97 }}
           onClick={() =>
             setModalState({
               open: true,
@@ -141,139 +147,141 @@ export function ReadingsPage() {
               reading: null,
             })
           }
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-ivory shadow-[0_6px_16px_-8px_rgba(19,42,32,0.5)] transition-colors hover:bg-forest-hover"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="size-4" />
           Add reading
-        </motion.button>
+        </Button>
       </header>
 
-      {/* Master-Detail Split Layout: Sticky Filter Rail + Chronological Matrix Ledger */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[290px_1fr] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
         {/* Sticky Filter & Summary Rail */}
-        <aside className="space-y-4 lg:sticky lg:top-24">
-          <section aria-label="Filter readings" className="sweety-card space-y-5 p-5">
-            <div>
-              <p className="font-mono-meta text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase">
-                Filter by moment
-              </p>
-              <div
-                role="tablist"
-                aria-label="Filter by time slot"
-                className="mt-2.5 space-y-1"
-              >
-                {SLOT_FILTER_TABS.map((tab) => {
-                  const active = slotFilter === tab.key;
-                  return (
-                    <button
-                      key={tab.label}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setSlotFilter(tab.key)}
-                      className={`relative flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
-                        active ? 'text-ivory' : 'text-ink-secondary hover:bg-ivory hover:text-ink'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="readings-slot-rail-pill"
-                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-forest"
-                        />
-                      )}
-                      <span className="relative z-10">{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-3 border-t border-line pt-4">
+        <aside className="lg:sticky lg:top-20">
+          <Card aria-label="Filter readings">
+            <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <p className="font-mono-meta text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase">
-                  Date range
-                </p>
+                <CardTitle className="text-sm">Filters</CardTitle>
                 {hasActiveFilters && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={clearFilters}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-coral hover:underline"
+                    className="h-7 px-2 text-xs"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    <RotateCcw className="size-3" />
                     Reset
-                  </button>
+                  </Button>
                 )}
               </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    ['7d', '7 days'],
-                    ['30d', '30 days'],
-                    ['month', 'This month'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => applyPreset(id)}
-                    className="rounded-lg border border-line bg-ivory px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-sage-strong hover:bg-sage hover:text-forest"
-                  >
-                    {label}
-                  </button>
-                ))}
+              <CardDescription className="text-xs">
+                Narrow down by checkpoint or date range.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div>
+                <p className="font-mono-meta text-muted-foreground mb-2 text-[10px] font-medium tracking-wider uppercase">
+                  Moment
+                </p>
+                <div role="tablist" aria-label="Filter by time slot" className="space-y-1">
+                  {SLOT_FILTER_TABS.map((tab) => {
+                    const active = slotFilter === tab.key;
+                    return (
+                      <button
+                        key={tab.label}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSlotFilter(tab.key)}
+                        className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-xs font-medium transition-colors ${
+                          active
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <DatePillInput
-                id="filter-from"
-                label="From"
-                value={fromDate}
-                max={toDate || today}
-                placeholder="Start date"
-                onChange={setFromDate}
-              />
+              <Separator />
 
-              <DatePillInput
-                id="filter-to"
-                label="To"
-                value={toDate}
-                min={fromDate || undefined}
-                max={today}
-                placeholder="End date"
-                onChange={setToDate}
-              />
-            </div>
+              <div className="space-y-3">
+                <p className="font-mono-meta text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+                  Date range
+                </p>
 
-            {/* Live Filtered Summary */}
-            <div className="rounded-2xl border border-sage-strong bg-sage/60 p-4">
-              <p className="font-mono-meta text-[10px] tracking-[0.12em] text-sage-ink uppercase">
-                Filtered Summary
-              </p>
-              <p className="mt-1 text-xs font-medium text-ink tabular-nums">
-                Showing {readings.length} {readings.length === 1 ? 'reading' : 'readings'} across{' '}
-                {groupedByDate.length} {groupedByDate.length === 1 ? 'day' : 'days'}
-              </p>
-              {filteredSummary && (
-                <div className="mt-3 flex items-baseline justify-between border-t border-sage-strong/70 pt-3">
-                  <div>
-                    <span className="font-display text-2xl font-medium text-forest">
-                      <CountUpNumber value={filteredSummary.average} decimals={1} />
-                    </span>
-                    <span className="ml-1 font-mono-meta text-[10px] text-sage-ink">
-                      mg/dl avg
-                    </span>
-                  </div>
-                  <span className="font-mono-meta text-[11px] text-ink-secondary">
-                    {filteredSummary.min}–{filteredSummary.max}
-                  </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ['7d', '7 days'],
+                      ['30d', '30 days'],
+                      ['month', 'This month'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <Button
+                      key={id}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => applyPreset(id)}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      {label}
+                    </Button>
+                  ))}
                 </div>
-              )}
-            </div>
-          </section>
+
+                <DatePillInput
+                  id="filter-from"
+                  label="From"
+                  value={fromDate}
+                  max={toDate || today}
+                  placeholder="Start date"
+                  onChange={setFromDate}
+                />
+
+                <DatePillInput
+                  id="filter-to"
+                  label="To"
+                  value={toDate}
+                  min={fromDate || undefined}
+                  max={today}
+                  placeholder="End date"
+                  onChange={setToDate}
+                />
+              </div>
+
+              <div className="bg-muted/50 rounded-lg border p-3.5">
+                <p className="font-mono-meta text-muted-foreground text-[10px] tracking-wider uppercase">
+                  Filtered Summary
+                </p>
+                <p className="mt-1 text-xs font-medium tabular-nums">
+                  {readings.length} {readings.length === 1 ? 'reading' : 'readings'} across{' '}
+                  {groupedByDate.length} {groupedByDate.length === 1 ? 'day' : 'days'}
+                </p>
+                {filteredSummary && (
+                  <div className="mt-3 flex items-baseline justify-between border-t pt-2.5">
+                    <div>
+                      <span className="font-mono-meta text-xl font-semibold">
+                        {filteredSummary.average.toFixed(1)}
+                      </span>
+                      <span className="text-muted-foreground ml-1 font-mono-meta text-[10px]">
+                        mg/dl avg
+                      </span>
+                    </div>
+                    <Badge variant="outline" className="font-mono-meta text-[10px]">
+                      {filteredSummary.min}–{filteredSummary.max}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </aside>
 
-        {/* Chronological Day Matrix Ledger */}
+        {/* Chronological Ledger */}
         <div className="min-w-0">
           {isLoading ? (
             <ReadingsSkeleton />
@@ -292,15 +300,11 @@ export function ReadingsPage() {
               }
               action={
                 hasActiveFilters ? (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-ink hover:bg-sand"
-                  >
+                  <Button type="button" variant="outline" onClick={clearFilters}>
                     Clear filters
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
                     onClick={() =>
                       setModalState({
@@ -311,17 +315,26 @@ export function ReadingsPage() {
                         reading: null,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-ivory hover:bg-forest-hover"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="size-4" />
                     Add reading
-                  </button>
+                  </Button>
                 )
               }
             />
           ) : (
-            <div className="space-y-3.5">
-              <AnimatePresence initial={false}>
+            <Tabs defaultValue="cards" className="space-y-4">
+              <div className="flex items-center justify-between">
+                <TabsList>
+                  <TabsTrigger value="cards">Day cards</TabsTrigger>
+                  <TabsTrigger value="table">Table view</TabsTrigger>
+                </TabsList>
+                <span className="text-muted-foreground font-mono-meta text-xs">
+                  {groupedByDate.length} {groupedByDate.length === 1 ? 'day' : 'days'}
+                </span>
+              </div>
+
+              <TabsContent value="cards" className="space-y-3.5">
                 {groupedByDate.map(([date, dayReadings]) => {
                   const bySlot = new Map<ReadingSlot, Reading>();
                   for (const r of dayReadings) bySlot.set(r.slot, r);
@@ -333,122 +346,173 @@ export function ReadingsPage() {
                     : SLOT_LIST;
 
                   return (
-                    <motion.section
-                      key={date}
-                      layout
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.25 }}
-                      className="sweety-card overflow-hidden p-4 sm:p-5"
-                    >
-                      {/* Day Header */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5">
-                        <h2 className="text-sm font-semibold text-ink">
-                          {formatDayWithWeekday(date)}
-                        </h2>
-                        <div className="flex items-center gap-2.5">
-                          <span className="font-mono-meta text-[11px] text-ink-muted">
-                            avg <strong className="font-semibold text-forest">{avg.toFixed(1)}</strong>{' '}
-                            mg/dl
+                    <Card key={date} className="gap-4 py-4">
+                      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-5 pb-0">
+                        <CardTitle className="text-sm">{formatDayWithWeekday(date)}</CardTitle>
+                        <div className="flex items-center gap-2">
+                          <span className="text-muted-foreground font-mono-meta text-xs">
+                            avg <strong className="text-foreground">{avg.toFixed(1)}</strong> mg/dl
                           </span>
-                          <span className="rounded-full bg-sage px-2.5 py-0.5 font-mono-meta text-[10px] font-medium text-sage-ink">
+                          <Badge variant={dayReadings.length === 4 ? 'emerald' : 'secondary'}>
                             {dayReadings.length}/4
-                          </span>
+                          </Badge>
                         </div>
-                      </div>
+                      </CardHeader>
 
-                      {/* 4-Slot Horizontal Matrix */}
-                      <div
-                        className={`grid gap-2.5 ${
-                          visibleSlots.length === 1
-                            ? 'grid-cols-1'
-                            : 'grid-cols-2 sm:grid-cols-4'
-                        }`}
-                      >
-                        {visibleSlots.map((slot) => {
-                          const entry = bySlot.get(slot.key);
-                          if (!entry) {
+                      <CardContent className="px-5">
+                        <div
+                          className={`grid gap-2.5 ${
+                            visibleSlots.length === 1
+                              ? 'grid-cols-1'
+                              : 'grid-cols-2 sm:grid-cols-4'
+                          }`}
+                        >
+                          {visibleSlots.map((slot) => {
+                            const entry = bySlot.get(slot.key);
+                            if (!entry) {
+                              return (
+                                <button
+                                  key={slot.key}
+                                  type="button"
+                                  onClick={() =>
+                                    setModalState({
+                                      open: true,
+                                      mode: 'create',
+                                      date,
+                                      slot: slot.key,
+                                      reading: null,
+                                    })
+                                  }
+                                  className="hover:border-ring/50 hover:bg-muted/50 bg-muted/20 group flex flex-col justify-between rounded-lg border border-dashed p-3 text-left transition-colors"
+                                >
+                                  <span className="text-muted-foreground text-[11px] font-medium">
+                                    {slot.shortLabel}
+                                  </span>
+                                  <div className="mt-2.5 flex items-center justify-between">
+                                    <span className="text-muted-foreground/70 text-xs italic">—</span>
+                                    <Plus className="text-muted-foreground group-hover:text-foreground size-3.5" />
+                                  </div>
+                                </button>
+                              );
+                            }
+
                             return (
-                              <button
+                              <div
                                 key={slot.key}
+                                className="bg-card hover:border-ring/50 group flex flex-col justify-between rounded-lg border p-3 transition-colors"
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-muted-foreground text-[11px] font-medium">
+                                    {slot.shortLabel}
+                                  </span>
+                                  <div className="flex items-center gap-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setModalState({
+                                          open: true,
+                                          mode: 'edit',
+                                          date: entry.date,
+                                          slot: entry.slot,
+                                          reading: entry,
+                                        })
+                                      }
+                                      aria-label={`Edit ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
+                                      className="text-muted-foreground hover:bg-accent hover:text-foreground rounded-md p-1"
+                                    >
+                                      <Pencil className="size-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeletingReading(entry)}
+                                      aria-label={`Delete ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
+                                      className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-md p-1"
+                                    >
+                                      <Trash2 className="size-3" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="mt-2 flex items-baseline gap-1">
+                                  <span className="font-mono-meta text-2xl leading-none font-semibold tabular-nums">
+                                    {entry.value}
+                                  </span>
+                                  <span className="text-muted-foreground font-mono-meta text-[10px]">
+                                    mg/dl
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </TabsContent>
+
+              <TabsContent value="table">
+                <Card className="overflow-hidden py-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Checkpoint</TableHead>
+                        <TableHead className="text-right">Glucose</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {readings.map((entry) => (
+                        <TableRow key={entry.id}>
+                          <TableCell className="font-mono-meta text-xs">
+                            {formatReadableDate(entry.date)}
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            {SLOT_META[entry.slot].label}
+                          </TableCell>
+                          <TableCell className="text-right font-mono-meta font-semibold tabular-nums">
+                            {entry.value}{' '}
+                            <span className="text-muted-foreground text-xs font-normal">mg/dl</span>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <Button
                                 type="button"
+                                variant="ghost"
+                                size="icon-sm"
                                 onClick={() =>
                                   setModalState({
                                     open: true,
-                                    mode: 'create',
-                                    date,
-                                    slot: slot.key,
-                                    reading: null,
+                                    mode: 'edit',
+                                    date: entry.date,
+                                    slot: entry.slot,
+                                    reading: entry,
                                   })
                                 }
-                                className="group flex flex-col justify-between rounded-xl border border-dashed border-line-strong bg-ivory/45 p-3 text-left transition-colors hover:border-forest/40 hover:bg-ivory"
+                                aria-label={`Edit ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
                               >
-                                <span className="text-[11px] font-medium text-ink-muted">
-                                  {slot.shortLabel}
-                                </span>
-                                <div className="mt-2.5 flex items-center justify-between">
-                                  <span className="text-xs text-ink-muted/70 italic">—</span>
-                                  <Plus className="h-3.5 w-3.5 text-ink-muted opacity-70 transition-opacity group-hover:text-forest group-hover:opacity-100" />
-                                </div>
-                              </button>
-                            );
-                          }
-
-                          return (
-                            <div
-                              key={slot.key}
-                              className="group flex flex-col justify-between rounded-xl border border-sage-strong/80 bg-[#EFF4EF] p-3 transition-colors hover:border-forest/35"
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-[11px] font-semibold text-sage-ink">
-                                  {slot.shortLabel}
-                                </span>
-                                <div className="flex items-center gap-0.5 opacity-80 transition-opacity group-hover:opacity-100">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setModalState({
-                                        open: true,
-                                        mode: 'edit',
-                                        date: entry.date,
-                                        slot: entry.slot,
-                                        reading: entry,
-                                      })
-                                    }
-                                    aria-label={`Edit ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
-                                    className="rounded-md p-1 text-ink-secondary hover:bg-paper hover:text-forest"
-                                  >
-                                    <Pencil className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setDeletingReading(entry)}
-                                    aria-label={`Delete ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
-                                    className="rounded-md p-1 text-ink-muted hover:bg-coral-soft hover:text-coral"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              <div className="mt-2 flex items-baseline gap-1">
-                                <span className="font-display text-2xl leading-none font-medium text-forest tabular-nums">
-                                  {entry.value}
-                                </span>
-                                <span className="font-mono-meta text-[10px] text-ink-muted">
-                                  mg/dl
-                                </span>
-                              </div>
+                                <Pencil className="size-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => setDeletingReading(entry)}
+                                aria-label={`Delete ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
+                                className="text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
                             </div>
-                          );
-                        })}
-                      </div>
-                    </motion.section>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Card>
+              </TabsContent>
+            </Tabs>
           )}
         </div>
       </div>
