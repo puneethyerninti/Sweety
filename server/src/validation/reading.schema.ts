@@ -80,6 +80,17 @@ export const readingsQuerySchema = z.object({
     .refine(isValidCalendarDate, { message: INVALID_DATE_MSG })
     .optional(),
   slot: slotSchema.optional(),
+  page: z.coerce
+    .number()
+    .int()
+    .min(1, 'Page must be at least 1.')
+    .optional(),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be 100 or fewer.')
+    .optional(),
 });
 
 export type CreateReadingInput = z.infer<typeof createReadingSchema>;

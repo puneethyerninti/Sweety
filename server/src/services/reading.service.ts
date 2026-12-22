@@ -61,7 +61,20 @@ function handleReadingPgError(err: unknown, slot: ReadingSlot): never {
   throw err;
 }
 
-export async function listReadings(userId: string, query: ReadingsQuery): Promise<ReadingDTO[]> {
+export interface PaginatedReadingsResult {
+  readings: ReadingDTO[];
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export async function listReadings(
+  userId: string,
+  query: ReadingsQuery,
+): Promise<PaginatedReadingsResult> {
   const conditions: string[] = ['user_id = $1'];
   const params: unknown[] = [userId];
 
@@ -82,10 +95,8 @@ export async function listReadings(userId: string, query: ReadingsQuery): Promis
     conditions.push(`slot = $${params.length}`);
   }
 
-  const sql = `
-    SELECT id, user_id, reading_date, slot, value, created_at, updated_at
-    FROM readings
-    WHERE ${conditions.join(' AND ')}
+  const whereClause = conditions.join(' AND ');
+  const orderClause = `
     ORDER BY reading_date DESC,
       CASE slot
         WHEN 'morning' THEN 1
@@ -95,31 +106,70 @@ export async function listReadings(userId: string, query: ReadingsQuery): Promis
       END ASC
   `;
 
+  if (query.page !== undefined || query.limit !== undefined) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const offset = (page - 1) * limit;
+
+    const countResult = await pool.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM readings WHERE ${whereClause}`,
+      params,
+    );
+    const total = countResult.rows[0]?.total ?? 0;
+
+    const dataParams = [...params, limit, offset];
+    const sql = `
+      SELECT id, user_id, reading_date, slot, value, created_at, updated_at
+      FROM readings
+      WHERE ${whereClause}
+      ${orderClause}
+      LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}
+    `;
+    const result = await pool.query<ReadingRow>(sql, dataParams);
+
+    return {
+      readings: result.rows.map(toReadingDTO),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  const sql = `
+    SELECT id, user_id, reading_date, slot, value, created_at, updated_at
+    FROM readings
+    WHERE ${whereClause}
+    ${orderClause}
+  `;
+
   const result = await pool.query<ReadingRow>(sql, params);
-  return result.rows.map(toReadingDTO);
+  return { readings: result.rows.map(toReadingDTO) };
 }
 
 export async function createReading(
   userId: string,
   input: CreateReadingInput,
 ): Promise<ReadingDTO> {
-  // Defensive check: ensure slot not taken and max 4 readings per day
+  // Defensive check: max 4 readings per day and 1 reading per slot per day
   const existingForDay = await pool.query<{ slot: ReadingSlot }>(
     'SELECT slot FROM readings WHERE user_id = $1 AND reading_date = $2::date',
     [userId, input.date],
   );
 
-  if (existingForDay.rows.some((r) => r.slot === input.slot)) {
-    const msg = duplicateSlotMessage(input.slot);
-    throw new AppError(409, msg, 'DUPLICATE_SLOT', { slot: msg });
-  }
-
   if (existingForDay.rows.length >= 4) {
     throw new AppError(
       409,
-      'You can only record four readings per day.',
+      'You can add only 4 readings per day.',
       'DAILY_LIMIT_REACHED',
     );
+  }
+
+  if (existingForDay.rows.some((r) => r.slot === input.slot)) {
+    const msg = duplicateSlotMessage(input.slot);
+    throw new AppError(409, msg, 'DUPLICATE_SLOT', { slot: msg });
   }
 
   try {

@@ -181,6 +181,42 @@ describe('Readings API & Validation', () => {
         })
       ).status,
     ).toBe(201);
+
+    // 5th reading on the same day is blocked with exact daily limit error
+    const fifth = await agent.post('/api/readings').send({
+      date: '2026-10-15',
+      slot: 'morning',
+      value: 105,
+    });
+    expect(fifth.status).toBe(409);
+    expect(fifth.body.error.message).toBe('You can add only 4 readings per day.');
+  });
+
+  it('supports optional pagination on GET /api/readings (?page=1&limit=20)', async () => {
+    const { agent } = await registerAndLoginAgent({
+      name: 'Paged User',
+      email: 'paged@example.com',
+      password: 'Password123!',
+    });
+
+    await agent.post('/api/readings').send({ date: '2026-10-13', slot: 'morning', value: 91 });
+    await agent.post('/api/readings').send({ date: '2026-10-14', slot: 'morning', value: 94 });
+    await agent.post('/api/readings').send({ date: '2026-10-15', slot: 'morning', value: 97 });
+
+    const page1 = await agent.get('/api/readings?page=1&limit=2');
+    expect(page1.status).toBe(200);
+    expect(page1.body.readings).toHaveLength(2);
+    expect(page1.body.pagination).toEqual({
+      page: 1,
+      limit: 2,
+      total: 3,
+      totalPages: 2,
+    });
+
+    const page2 = await agent.get('/api/readings?page=2&limit=2');
+    expect(page2.status).toBe(200);
+    expect(page2.body.readings).toHaveLength(1);
+    expect(page2.body.readings[0].date).toBe('2026-10-13');
   });
 
   it('rejects future dates in Asia/Kolkata', async () => {

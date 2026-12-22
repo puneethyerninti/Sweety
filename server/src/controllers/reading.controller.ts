@@ -14,8 +14,8 @@ import type {
 export async function getReadings(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const query = req.query as unknown as ReadingsQuery;
-    const readings = await listReadings(req.user!.id, query);
-    res.status(200).json({ readings });
+    const result = await listReadings(req.user!.id, query);
+    res.status(200).json(result);
   } catch (err) {
     next(err);
   }
