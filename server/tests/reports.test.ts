@@ -73,6 +73,14 @@ describe('Reports API', () => {
       lowest: 90,
       average: 110,
     });
+
+    // MTD slot breakdown: morning (95, 100 -> 97.5), after_breakfast (0), after_lunch (121), after_dinner (131)
+    expect(res.body.slotBreakdown).toEqual([
+      { slot: 'morning', count: 2, lowest: 95, highest: 100, average: 97.5 },
+      { slot: 'after_breakfast', count: 0, lowest: null, highest: null, average: null },
+      { slot: 'after_lunch', count: 1, lowest: 121, highest: 121, average: 121 },
+      { slot: 'after_dinner', count: 1, lowest: 131, highest: 131, average: 131 },
+    ]);
   });
 
   it('returns null (never 0) for averages, highest, and lowest on empty reports', async () => {

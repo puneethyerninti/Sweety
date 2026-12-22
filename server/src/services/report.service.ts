@@ -1,10 +1,12 @@
 import { pool } from '../config/database.js';
 import { env } from '../config/env.js';
-import type {
-  AggregateStats,
-  DailyTrendPoint,
-  ReadingSlot,
-  ReportsResponse,
+import {
+  SLOTS,
+  type AggregateStats,
+  type DailyTrendPoint,
+  type ReadingSlot,
+  type ReportsResponse,
+  type SlotBreakdownItem,
 } from '../types/index.js';
 import { getMonthToDateRange, getPreviousMonthRange } from '../utils/dates.js';
 import { toReadingDTO } from './reading.service.js';
@@ -14,6 +16,10 @@ interface AggregateRow {
   highest: number | null;
   lowest: number | null;
   average: number | null;
+}
+
+interface SlotAggregateRow extends AggregateRow {
+  slot: ReadingSlot;
 }
 
 interface ReadingRow {
@@ -75,7 +81,7 @@ export async function generateReports(
   const mtdRange = getMonthToDateRange(selectedDate);
   const prevMonthRange = getPreviousMonthRange(selectedDate);
 
-  const [dailyStats, dailyReadingsResult, mtdStats, monthlyStats, trendResult] =
+  const [dailyStats, dailyReadingsResult, mtdStats, monthlyStats, trendResult, slotBreakdownResult] =
     await Promise.all([
       queryAggregateStats(userId, selectedDate, selectedDate),
       pool.query<ReadingRow>(
@@ -106,7 +112,40 @@ export async function generateReports(
          ORDER BY reading_date ASC`,
         [userId, selectedDate],
       ),
+      pool.query<SlotAggregateRow>(
+        `SELECT
+           slot,
+           COUNT(*)::int AS count,
+           MAX(value)::int AS highest,
+           MIN(value)::int AS lowest,
+           ROUND(AVG(value)::numeric, 1)::float AS average
+         FROM readings
+         WHERE user_id = $1
+           AND reading_date >= $2::date
+           AND reading_date <= $3::date
+         GROUP BY slot`,
+        [userId, mtdRange.startDate, mtdRange.endDate],
+      ),
     ]);
+
+  const bySlot = new Map<ReadingSlot, SlotAggregateRow>();
+  for (const row of slotBreakdownResult.rows) {
+    bySlot.set(row.slot, row);
+  }
+
+  const slotBreakdown: SlotBreakdownItem[] = SLOTS.map((slot) => {
+    const row = bySlot.get(slot);
+    if (!row || row.count === 0) {
+      return { slot, highest: null, lowest: null, average: null, count: 0 };
+    }
+    return {
+      slot,
+      highest: row.highest,
+      lowest: row.lowest,
+      average: row.average,
+      count: row.count,
+    };
+  });
 
   const trend: DailyTrendPoint[] = trendResult.rows.map((r) => ({
     date: r.date,
@@ -135,5 +174,6 @@ export async function generateReports(
       ...monthlyStats,
     },
     trend,
+    slotBreakdown,
   };
 }
