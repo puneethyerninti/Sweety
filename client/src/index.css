@@ -105,7 +105,7 @@
 }
 
 .animate-fade-in {
-  animation: sweety-fade-in 0.22s ease-out both;
+  animation: sweety-fade-in 0.22s ease-out backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

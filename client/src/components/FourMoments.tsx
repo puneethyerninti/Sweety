@@ -81,10 +81,10 @@ export function FourMoments({
 
       {/* Connected timeline track (desktop horizontal, mobile vertical) */}
       <div className="relative mt-7">
-        {/* Horizontal connector line behind nodes on desktop */}
+        {/* Horizontal connector line showing cleanly in the gaps between cards on desktop */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-[22px] right-[12%] left-[12%] hidden h-px bg-line-strong lg:block"
+          className="pointer-events-none absolute top-[36px] right-[10%] left-[10%] hidden h-px bg-line-strong lg:block"
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -97,10 +97,10 @@ export function FourMoments({
               <article
                 key={slot.key}
                 data-testid={`moment-card-${slot.key}`}
-                className={`group relative flex flex-col rounded-2xl border p-4.5 transition-all duration-200 ${
+                className={`group relative z-10 flex flex-col rounded-2xl border p-4.5 transition-all duration-200 ${
                   isRecorded
-                    ? 'border-sage-strong bg-sage/55 hover:border-forest/30 hover:bg-sage/85'
-                    : 'border-dashed border-line-strong bg-ivory/65 hover:border-forest/40 hover:bg-paper'
+                    ? 'border-sage-strong bg-[#eff3ef] hover:border-forest/30 hover:bg-[#e7eee7]'
+                    : 'border-dashed border-line-strong bg-[#fbf9f4] hover:border-forest/40 hover:bg-paper'
                 }`}
               >
                 {/* Node row */}

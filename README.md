@@ -213,3 +213,20 @@ All errors return a consistent JSON shape:
 - **Reports on future dates:** Reading creation/editing strictly blocks future dates; the read-only `/api/reports?date=YYYY-MM-DD` endpoint allows any valid calendar date so historical and leap-year queries can always be verified.
 - **Cross-user access:** Accessing or mutating another user's reading ID returns `404 Not Found` (preventing resource existence enumeration).
 - **Empty averages:** Aggregations return `null` when `count === 0` so `0` is never misrepresented as an average.
+
+---
+
+## Screenshots
+
+Captured from the live application running against PostgreSQL 16 (demo seeded data):
+
+- `docs/screenshots/01-login-desktop.png` — Login page
+- `docs/screenshots/02-register-desktop.png` — Registration page
+- `docs/screenshots/03-dashboard-desktop.png` — Dashboard with Four Moments timeline & 14-day trend
+- `docs/screenshots/04-add-reading-modal-validation.png` — Add reading modal with live validation
+- `docs/screenshots/05-delete-confirm-dialog.png` — Delete confirmation dialog
+- `docs/screenshots/06-readings-desktop.png` — Readings management & filters
+- `docs/screenshots/07-reports-desktop.png` — Daily, Month-to-date, and Monthly reports
+- `docs/screenshots/08-reports-empty-desktop.png` — Empty report states (no fake `0` average)
+- `docs/screenshots/09-dashboard-mobile.png` — Mobile responsive dashboard (`390×844`)
+
