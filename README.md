@@ -1,6 +1,6 @@
 # Sweety — A little more clarity, every day.
 
-**Sweety Journal** is a full-stack blood glucose journal engineered with React, TypeScript, Express, and PostgreSQL. It focuses on calm product design, strict validation across client and server, calendar-safe date handling, accurate PostgreSQL reporting, and clean maintainable architecture.
+**Sweety Journal** is a full-stack blood glucose tracker built with React, TypeScript, Express, and PostgreSQL. It enables a diabetes patient to log up to four blood glucose readings per day across structured daily checkpoints and view accurate daily, month-to-date, and monthly reports.
 
 > Personal tracking journal only. Sweety does not provide medical diagnoses, treatment advice, or AI-generated health interpretations.
 
@@ -15,24 +15,22 @@
   - Strict user scoping on every query — frontend-supplied user IDs are ignored.
   - Case-insensitive unique email validation and centralized error handling.
 
-- **Four Moments (Signature Experience)**
-  - Interactive daily timeline covering the four permitted reading checkpoints:
-    1. `Morning (fasting)`
-    2. `After breakfast`
-    3. `After lunch`
-    4. `After dinner`
-  - Shows recorded vs. pending status, glucose readout (`mg/dl`), direct add/edit/delete actions, and a journal-completeness indicator (e.g. `2 of 4 moments recorded` — strictly a logging indicator, not a health score).
+- **Shadcn/UI + `<MagicBento />` Interface**
+  - End-to-end **shadcn/ui** component system (Radix UI primitives, CVA variants, dark & light themes).
+  - Interactive **React Bits `<MagicBento />`** metrics grid (`MetricsBento`) featuring cursor spotlight, border glow, interactive 14-day pointer-scrubbing glucose trajectory spline, 7-day average bar distribution, Daily Average, Daily Span, Month-to-Date, and Previous Month cards.
+  - **Four Moments** daily checklist (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`) with completeness progress bar and quick add/edit/delete actions.
 
 - **Readings Management & Validation**
-  - Create, list (with date range and slot filters), edit, and delete (with confirmation dialog).
+  - Create, list (with date range, slot filters, and optional `?page=1&limit=20` pagination), edit, and delete (with confirmation dialog).
   - Enforced identically on client (React Hook Form + Zod), server (Zod + service checks), and PostgreSQL (`CHECK` and `UNIQUE` constraints):
     - Missing value: `"Please enter a glucose value."`
     - Whole number `40–600` (rejects decimals & out-of-range): `"Value must be between 40 and 600 mg/dl."`
-    - One reading per slot per day (max 4/day): `"You already have an After lunch reading for this date."`
+    - One reading per slot per day: `"You already have an After lunch reading for this date."`
+    - Maximum 4 readings per day: `"You can add only 4 readings per day."`
     - Future dates blocked (default timezone `Asia/Kolkata`): `"Date cannot be in the future."`
 
 - **Accurate PostgreSQL Reports**
-  - **Daily report**: selected date, highest, lowest, average (rounded to 1 decimal), count, and slot-ordered readings.
+  - **Daily report**: selected date, highest, lowest, average (rounded to 1 decimal), count, and slot-ordered readings table.
   - **Month-to-date report**: 1st of the selected month through the selected date.
   - **Monthly report**: entire previous calendar month.
   - Handles month boundaries, January→December year transitions, and leap years (e.g. Feb 29, 2024).
@@ -67,7 +65,7 @@ sweety/
 │   └── tests/                # Vitest + Supertest integration & unit tests
 └── client/
     └── src/
-        ├── components/       # BrandMark, FourMoments, ReadingModal, ActivityChart, etc.
+        ├── components/       # MagicBento, MetricsBento, FourMoments, ReadingModal, ui/* (shadcn)
         ├── hooks/            # TanStack Query hooks (auth, readings, reports)
         ├── lib/              # API client, date helpers, constants, Zod schemas
         ├── pages/            # Login, Register, Dashboard, Readings, Reports
@@ -78,7 +76,7 @@ sweety/
 
 ## Technology Stack
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Hook Form, Zod, Lucide React
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui (Radix UI + CVA), React Bits `<MagicBento />` (`@hugeicons/react`), TanStack Query, React Hook Form, Zod, Lucide React
 - **Backend:** Node.js, Express 4, TypeScript, `pg` (parameterized SQL), `bcrypt`, `jsonwebtoken`, `cookie-parser`, `helmet`, `cors`, Zod
 - **Database:** PostgreSQL 16 (Docker Compose)
 - **Testing:** Vitest, Supertest, React Testing Library
@@ -162,13 +160,13 @@ npm run dev
 ```bash
 npm run test:server
 ```
-Covers registration, login/logout, `/me`, bcrypt hashing, duplicate emails, unauthorized access, missing/out-of-range/decimal glucose values, duplicate slots (create & edit), future-date rejection, cross-user isolation, DB check constraints, daily/MTD/previous-month aggregates, 1-decimal rounding, empty reports, Jan→Dec transitions, and leap years.
+Covers registration, login/logout, `/me`, bcrypt hashing, duplicate emails, unauthorized access, missing/out-of-range/decimal glucose values, duplicate slots (create & edit), max-4-per-day enforcement, future-date rejection, cross-user isolation, DB check constraints, optional pagination, daily/MTD/previous-month aggregates, 1-decimal rounding, empty reports, Jan→Dec transitions, and leap years.
 
 ### Frontend tests
 ```bash
 npm run test:client
 ```
-Covers `ReadingModal` validation messages, server error handling, and the `FourMoments` timeline state and completeness indicator.
+Covers `AuthForms` validation, `ReadingModal` validation messages, max-4-per-day notice, server error handling, `FourMoments` completeness state, and `MetricsBento` (`<MagicBento />`) rendering.
 
 ### Typecheck & production builds
 ```bash
@@ -198,7 +196,7 @@ All errors return a consistent JSON shape:
 | `POST` | `/api/auth/login` | Public | Authenticate user, set HttpOnly JWT cookie |
 | `POST` | `/api/auth/logout` | Public | Clear session cookie |
 | `GET` | `/api/auth/me` | Required | Return currently authenticated user |
-| `GET` | `/api/readings` | Required | List user readings (`?date=`, `?from=`, `?to=`, `?slot=`) |
+| `GET` | `/api/readings` | Required | List user readings (`?date=`, `?from=`, `?to=`, `?slot=`, `?page=&limit=`) |
 | `POST` | `/api/readings` | Required | Create reading (`{ date, slot, value }`) |
 | `PATCH` | `/api/readings/:id` | Required | Update owned reading (`{ date?, slot?, value? }`) |
 | `DELETE` | `/api/readings/:id` | Required | Delete owned reading |
@@ -206,27 +204,33 @@ All errors return a consistent JSON shape:
 
 ---
 
-## Implementation Assumptions & Notes
+## Notes
 
+### Assumptions
 - **Slot slugs:** Stored internally as `morning`, `after_breakfast`, `after_lunch`, and `after_dinner` with a PostgreSQL `CHECK` constraint, and mapped to human labels (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`) in the UI and error messages.
 - **Timezone:** `Asia/Kolkata` is the default application timezone used for determining "today" and blocking future reading dates. Dates are stored as PostgreSQL `DATE` and returned verbatim as `YYYY-MM-DD` strings.
 - **Reports on future dates:** Reading creation/editing strictly blocks future dates; the read-only `/api/reports?date=YYYY-MM-DD` endpoint allows any valid calendar date so historical and leap-year queries can always be verified.
 - **Cross-user access:** Accessing or mutating another user's reading ID returns `404 Not Found` (preventing resource existence enumeration).
 - **Empty averages:** Aggregations return `null` when `count === 0` so `0` is never misrepresented as an average.
 
+### What I Would Improve With More Time
+- **UI Pagination Controls & CSV/PDF Export:** Wire the backend's `?page=&limit=` pagination directly into the Readings table view for multi-year logs, and add clinician-ready CSV/PDF report exports.
+- **Redis Report Caching & BullMQ Reminders:** Cache `/api/reports` responses per user/date in Redis (invalidated on reading mutations) and schedule a daily reminder job for users who have fewer than 4 readings logged.
+- **End-to-End Browser Tests & CI:** Add Playwright E2E coverage running in GitHub Actions alongside the existing server and client test suites.
+- **Per-User Timezone Preference & Target Bands:** Allow users to configure their own timezone and optional personal target range markers on their trend charts.
+
 ---
 
 ## Screenshots
 
-Captured from the live application running against PostgreSQL 16 (demo seeded data):
+Captured from the live shadcn/ui + `<MagicBento />` application running against PostgreSQL 16 (demo seeded data):
 
-- `docs/screenshots/01-login-desktop.png` — Login page
+- `docs/screenshots/01-login-desktop.png` — Login page with `<MagicBento />` preview panel
 - `docs/screenshots/02-register-desktop.png` — Registration page
-- `docs/screenshots/03-dashboard-desktop.png` — Dashboard with Four Moments timeline & 14-day trend
-- `docs/screenshots/04-add-reading-modal-validation.png` — Add reading modal with live validation
-- `docs/screenshots/05-delete-confirm-dialog.png` — Delete confirmation dialog
-- `docs/screenshots/06-readings-desktop.png` — Readings management & filters
-- `docs/screenshots/07-reports-desktop.png` — Daily, Month-to-date, and Monthly reports
+- `docs/screenshots/03-dashboard-desktop.png` — Dashboard with `<MagicBento />` Metrics Overview & Four Moments
+- `docs/screenshots/04-add-reading-modal-validation.png` — Add reading Dialog with live validation
+- `docs/screenshots/05-delete-confirm-dialog.png` — Delete confirmation AlertDialog
+- `docs/screenshots/06-readings-desktop.png` — Readings ledger with filters, Day cards, and Table view
+- `docs/screenshots/07-reports-desktop.png` — Reports dossier with `<MagicBento />`, Daily, Month-to-date, and Monthly aggregates
 - `docs/screenshots/08-reports-empty-desktop.png` — Empty report states (no fake `0` average)
 - `docs/screenshots/09-dashboard-mobile.png` — Mobile responsive dashboard (`390×844`)
-
