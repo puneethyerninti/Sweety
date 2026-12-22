@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { CalendarDays, CalendarRange, Clock } from 'lucide-react';
+import { CalendarDays, CalendarRange, Clock, Download, Layers } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { DateNavigator } from '../components/DateNavigator';
 import { MetricsBento } from '../components/MetricsBento';
 import { ReportsSkeleton } from '../components/motion/EditorialSkeleton';
 import { RangeTrack } from '../components/motion/RangeTrack';
 import { EmptyState, ErrorBanner } from '../components/StateViews';
+import { useToast } from '../components/Toast';
 import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import {
   Table,
@@ -18,6 +20,7 @@ import {
 } from '../components/ui/table';
 import { useReports } from '../hooks/useReports';
 import { SLOT_META } from '../lib/constants';
+import { downloadReportCsv } from '../lib/csv';
 import {
   formatDateRange,
   formatReadableDate,
@@ -29,6 +32,7 @@ export function ReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialParam = searchParams.get('date');
   const today = getTodayYMD();
+  const { showToast } = useToast();
 
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     initialParam && isValidYMD(initialParam) && initialParam <= today ? initialParam : today,
@@ -61,7 +65,22 @@ export function ReportsPage() {
           </p>
         </div>
 
-        <DateNavigator date={selectedDate} onChange={handleDateChange} compact />
+        <div className="flex flex-wrap items-center gap-2">
+          <DateNavigator date={selectedDate} onChange={handleDateChange} compact />
+          {report && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                downloadReportCsv(report);
+                showToast('Exported report CSV.');
+              }}
+            >
+              <Download className="size-4" />
+              Export CSV
+            </Button>
+          )}
+        </div>
       </header>
 
       {isLoading ? (
@@ -387,6 +406,80 @@ export function ReportsPage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* 4. Moment Pattern Breakdown (Month-to-Date by Checkpoint) */}
+          {report.slotBreakdown && report.slotBreakdown.some((s) => s.count > 0) && (
+            <Card aria-labelledby="slot-breakdown-heading">
+              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b pb-5">
+                <div className="flex items-start gap-3">
+                  <div className="bg-secondary text-secondary-foreground mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg">
+                    <Layers className="size-4" />
+                  </div>
+                  <div>
+                    <CardTitle id="slot-breakdown-heading" className="text-xl">
+                      Moment pattern breakdown
+                    </CardTitle>
+                    <CardDescription className="mt-0.5">
+                      Month-to-date averages by daily checkpoint ·{' '}
+                      {formatDateRange(report.monthToDate.startDate, report.monthToDate.endDate)}
+                    </CardDescription>
+                  </div>
+                </div>
+                <Badge variant="outline" className="font-mono-meta">
+                  4 checkpoints
+                </Badge>
+              </CardHeader>
+
+              <CardContent className="pt-5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {report.slotBreakdown.map((item) => {
+                    const meta = SLOT_META[item.slot];
+                    const maxAvg = Math.max(
+                      1,
+                      ...report.slotBreakdown!.map((b) => b.average ?? 0),
+                    );
+                    const widthPct =
+                      item.average !== null ? Math.max(12, (item.average / maxAvg) * 100) : 0;
+
+                    return (
+                      <div key={item.slot} className="bg-muted/35 flex flex-col justify-between rounded-lg border p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold">{meta.label}</span>
+                          <Badge variant="secondary" className="font-mono-meta text-[10px]">
+                            {item.count}
+                          </Badge>
+                        </div>
+
+                        <div className="mt-3 flex items-baseline gap-1.5">
+                          <span className="font-mono-meta text-2xl font-semibold tabular-nums">
+                            {item.average !== null ? item.average.toFixed(1) : '—'}
+                          </span>
+                          <span className="text-muted-foreground font-mono-meta text-xs">
+                            mg/dl avg
+                          </span>
+                        </div>
+
+                        <div className="bg-muted mt-3 h-1.5 w-full overflow-hidden rounded-full">
+                          {item.average !== null && (
+                            <div
+                              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                              style={{ width: `${widthPct}%` }}
+                            />
+                          )}
+                        </div>
+
+                        <p className="text-muted-foreground mt-2 font-mono-meta text-[11px]">
+                          {item.lowest !== null && item.highest !== null
+                            ? `Range ${item.lowest}–${item.highest} mg/dl`
+                            : 'No entries logged'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       ) : null}
     </div>

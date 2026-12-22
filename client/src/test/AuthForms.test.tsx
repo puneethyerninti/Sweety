@@ -55,4 +55,13 @@ describe('Auth form validation', () => {
       await screen.findByText('Password must be at least 8 characters long.'),
     ).toBeInTheDocument();
   });
+
+  it('fills demo credentials in one click on login page', async () => {
+    const user = userEvent.setup();
+    renderRoute(<LoginPage />, '/login');
+
+    await user.click(screen.getByRole('button', { name: /fill demo account/i }));
+    expect(screen.getByLabelText(/email address/i)).toHaveValue('demo@sweety.journal');
+    expect(screen.getByLabelText(/^password$/i)).toHaveValue('SweetyDemo123!');
+  });
 });

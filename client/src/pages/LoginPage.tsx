@@ -26,11 +26,17 @@ export function LoginPage() {
     register,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  const fillDemoAccount = () => {
+    setValue('email', 'demo@sweety.journal', { shouldValidate: true });
+    setValue('password', 'SweetyDemo123!', { shouldValidate: true });
+  };
 
   if (!isLoading && user) {
     return <Navigate to="/" replace />;
@@ -149,6 +155,18 @@ export function LoginPage() {
                   {login.isPending ? 'Signing in…' : 'Sign in'}
                   {!login.isPending && <ArrowRight className="size-4" />}
                 </Button>
+
+                <div className="border-t pt-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={fillDemoAccount}
+                    className="w-full text-xs"
+                  >
+                    Fill demo account (demo@sweety.journal)
+                  </Button>
+                </div>
               </form>
             </CardContent>
           </Card>

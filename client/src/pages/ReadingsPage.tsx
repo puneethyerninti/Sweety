@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatePillInput } from '../components/DatePillInput';
 import { ReadingsSkeleton } from '../components/motion/EditorialSkeleton';
@@ -19,8 +19,9 @@ import {
   TableRow,
 } from '../components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { useDeleteReading, useReadings } from '../hooks/useReadings';
+import { useDeleteReading, usePaginatedReadings, useReadings } from '../hooks/useReadings';
 import { SLOT_LIST, SLOT_META } from '../lib/constants';
+import { downloadReadingsCsv } from '../lib/csv';
 import { formatDayWithWeekday, formatReadableDate, getTodayYMD, shiftYMD } from '../lib/dates';
 import type { Reading, ReadingSlot } from '../types';
 
@@ -37,6 +38,9 @@ export function ReadingsPage() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [slotFilter, setSlotFilter] = useState<ReadingSlot | ''>('');
+  const [viewTab, setViewTab] = useState<'cards' | 'table'>('cards');
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
 
   const {
     data: readings = [],
@@ -49,6 +53,17 @@ export function ReadingsPage() {
     to: toDate || undefined,
     slot: slotFilter || undefined,
   });
+
+  const { data: pagedData, isLoading: isPagedLoading } = usePaginatedReadings(
+    {
+      from: fromDate || undefined,
+      to: toDate || undefined,
+      slot: slotFilter || undefined,
+      page,
+      limit: pageSize,
+    },
+    { enabled: viewTab === 'table' },
+  );
 
   const deleteMutation = useDeleteReading();
   const { showToast } = useToast();
@@ -96,9 +111,11 @@ export function ReadingsPage() {
     setFromDate('');
     setToDate('');
     setSlotFilter('');
+    setPage(1);
   };
 
   const applyPreset = (preset: '7d' | '30d' | 'month') => {
+    setPage(1);
     if (preset === '7d') {
       setFromDate(shiftYMD(today, -6));
       setToDate(today);
@@ -136,21 +153,36 @@ export function ReadingsPage() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          onClick={() =>
-            setModalState({
-              open: true,
-              mode: 'create',
-              date: today,
-              slot: 'morning',
-              reading: null,
-            })
-          }
-        >
-          <Plus className="size-4" />
-          Add reading
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {readings.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                downloadReadingsCsv(readings, `sweety-readings-${today}.csv`);
+                showToast('Exported readings CSV.');
+              }}
+            >
+              <Download className="size-4" />
+              Export CSV
+            </Button>
+          )}
+          <Button
+            type="button"
+            onClick={() =>
+              setModalState({
+                open: true,
+                mode: 'create',
+                date: today,
+                slot: 'morning',
+                reading: null,
+              })
+            }
+          >
+            <Plus className="size-4" />
+            Add reading
+          </Button>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
@@ -191,7 +223,10 @@ export function ReadingsPage() {
                         type="button"
                         role="tab"
                         aria-selected={active}
-                        onClick={() => setSlotFilter(tab.key)}
+                        onClick={() => {
+                          setSlotFilter(tab.key);
+                          setPage(1);
+                        }}
                         className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-xs font-medium transition-colors ${
                           active
                             ? 'bg-primary text-primary-foreground'
@@ -239,7 +274,10 @@ export function ReadingsPage() {
                   value={fromDate}
                   max={toDate || today}
                   placeholder="Start date"
-                  onChange={setFromDate}
+                  onChange={(val) => {
+                    setFromDate(val);
+                    setPage(1);
+                  }}
                 />
 
                 <DatePillInput
@@ -249,7 +287,10 @@ export function ReadingsPage() {
                   min={fromDate || undefined}
                   max={today}
                   placeholder="End date"
-                  onChange={setToDate}
+                  onChange={(val) => {
+                    setToDate(val);
+                    setPage(1);
+                  }}
                 />
               </div>
 
@@ -323,7 +364,11 @@ export function ReadingsPage() {
               }
             />
           ) : (
-            <Tabs defaultValue="cards" className="space-y-4">
+            <Tabs
+              value={viewTab}
+              onValueChange={(v) => setViewTab(v as 'cards' | 'table')}
+              className="space-y-4"
+            >
               <div className="flex items-center justify-between">
                 <TabsList>
                   <TabsTrigger value="cards">Day cards</TabsTrigger>
@@ -451,7 +496,7 @@ export function ReadingsPage() {
                 })}
               </TabsContent>
 
-              <TabsContent value="table">
+              <TabsContent value="table" className="space-y-3">
                 <Card className="overflow-hidden py-0">
                   <Table>
                     <TableHeader>
@@ -463,54 +508,93 @@ export function ReadingsPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {readings.map((entry) => (
-                        <TableRow key={entry.id}>
-                          <TableCell className="font-mono-meta text-xs">
-                            {formatReadableDate(entry.date)}
-                          </TableCell>
-                          <TableCell className="font-medium">
-                            {SLOT_META[entry.slot].label}
-                          </TableCell>
-                          <TableCell className="text-right font-mono-meta font-semibold tabular-nums">
-                            {entry.value}{' '}
-                            <span className="text-muted-foreground text-xs font-normal">mg/dl</span>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="inline-flex items-center gap-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() =>
-                                  setModalState({
-                                    open: true,
-                                    mode: 'edit',
-                                    date: entry.date,
-                                    slot: entry.slot,
-                                    reading: entry,
-                                  })
-                                }
-                                aria-label={`Edit ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
-                              >
-                                <Pencil className="size-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => setDeletingReading(entry)}
-                                aria-label={`Delete ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
-                                className="text-muted-foreground hover:text-destructive"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </Button>
-                            </div>
+                      {isPagedLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-muted-foreground py-8 text-center text-sm">
+                            Loading page {page}…
                           </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        (pagedData?.readings ?? readings.slice((page - 1) * pageSize, page * pageSize)).map((entry) => (
+                          <TableRow key={entry.id}>
+                            <TableCell className="font-mono-meta text-xs">
+                              {formatReadableDate(entry.date)}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {SLOT_META[entry.slot].label}
+                            </TableCell>
+                            <TableCell className="text-right font-mono-meta font-semibold tabular-nums">
+                              {entry.value}{' '}
+                              <span className="text-muted-foreground text-xs font-normal">mg/dl</span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="inline-flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  onClick={() =>
+                                    setModalState({
+                                      open: true,
+                                      mode: 'edit',
+                                      date: entry.date,
+                                      slot: entry.slot,
+                                      reading: entry,
+                                    })
+                                  }
+                                  aria-label={`Edit ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
+                                >
+                                  <Pencil className="size-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  onClick={() => setDeletingReading(entry)}
+                                  aria-label={`Delete ${SLOT_META[entry.slot].label} reading on ${formatReadableDate(entry.date)}`}
+                                  className="text-muted-foreground hover:text-destructive"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </Card>
+
+                {pagedData?.pagination && pagedData.pagination.totalPages > 1 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                    <p className="text-muted-foreground font-mono-meta text-xs">
+                      Page {pagedData.pagination.page} of {pagedData.pagination.totalPages} ·{' '}
+                      {pagedData.pagination.total} readings
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      >
+                        <ChevronLeft className="size-3.5" />
+                        Previous
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={page >= pagedData.pagination.totalPages}
+                        onClick={() => setPage((p) => p + 1)}
+                      >
+                        Next
+                        <ChevronRight className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
           )}

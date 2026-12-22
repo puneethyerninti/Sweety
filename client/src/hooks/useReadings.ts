@@ -7,6 +7,20 @@ export interface ReadingsFilter {
   from?: string;
   to?: string;
   slot?: ReadingSlot | '';
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedReadingsResponse {
+  readings: Reading[];
+  pagination?: PaginationMeta;
 }
 
 export interface CreateReadingPayload {
@@ -28,6 +42,8 @@ function buildReadingsQuery(filter: ReadingsFilter): string {
   if (filter.from) params.set('from', filter.from);
   if (filter.to) params.set('to', filter.to);
   if (filter.slot) params.set('slot', filter.slot);
+  if (filter.page !== undefined) params.set('page', String(filter.page));
+  if (filter.limit !== undefined) params.set('limit', String(filter.limit));
   const qs = params.toString();
   return qs ? `/readings?${qs}` : '/readings';
 }
@@ -36,9 +52,20 @@ export function useReadings(filter: ReadingsFilter = {}, options: { enabled?: bo
   return useQuery<Reading[]>({
     queryKey: ['readings', filter],
     queryFn: async () => {
-      const res = await apiRequest<{ readings: Reading[] }>(buildReadingsQuery(filter));
+      const res = await apiRequest<PaginatedReadingsResponse>(buildReadingsQuery(filter));
       return res.readings;
     },
+    enabled: options.enabled ?? true,
+  });
+}
+
+export function usePaginatedReadings(
+  filter: ReadingsFilter & { page: number; limit: number },
+  options: { enabled?: boolean } = {},
+) {
+  return useQuery<PaginatedReadingsResponse>({
+    queryKey: ['readings', 'paginated', filter],
+    queryFn: () => apiRequest<PaginatedReadingsResponse>(buildReadingsQuery(filter)),
     enabled: options.enabled ?? true,
   });
 }

@@ -48,6 +48,10 @@ export interface DailyTrendPoint {
   count: number;
 }
 
+export interface SlotBreakdownItem extends AggregateStats {
+  slot: ReadingSlot;
+}
+
 export interface ReportsResponse {
   selectedDate: string;
   timezone: string;
@@ -55,6 +59,7 @@ export interface ReportsResponse {
   monthToDate: PeriodReport;
   monthly: PeriodReport;
   trend: DailyTrendPoint[];
+  slotBreakdown?: SlotBreakdownItem[];
 }
 
 export interface ApiErrorPayload {
