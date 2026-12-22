@@ -9,6 +9,7 @@ import { SpotlightSurface } from './motion/SpotlightSurface';
 interface FourMomentsProps {
   readings: Reading[];
   selectedDate: string;
+  dailyAverage?: number | null;
   onAdd: (slot: ReadingSlot) => void;
   onEdit: (reading: Reading) => void;
   onDelete: (reading: Reading) => void;
@@ -24,6 +25,7 @@ const SLOT_ICONS: Record<ReadingSlot, typeof Sunrise> = {
 export function FourMoments({
   readings,
   selectedDate,
+  dailyAverage = null,
   onAdd,
   onEdit,
   onDelete,
@@ -41,23 +43,23 @@ export function FourMoments({
       aria-labelledby="four-moments-heading"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.48, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
       className="sweety-card overflow-hidden p-6 sm:p-7"
     >
       {/* Header + Signature four-droplet completeness meter */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-coral uppercase">
+          <p className="font-mono-meta text-[11px] font-medium tracking-[0.14em] text-coral uppercase">
             Daily Rhythm
           </p>
           <h2
             id="four-moments-heading"
-            className="font-display mt-1 text-2xl font-medium tracking-tight text-ink"
+            className="font-display mt-1 text-2xl font-medium tracking-tight text-ink sm:text-[1.65rem]"
           >
             Four Moments
           </h2>
           <p className="mt-1 text-sm text-ink-secondary">
-            Track each checkpoint across your day — one calm entry at a time.
+            Four structured checkpoints across your day — record, adjust, or clear any moment.
           </p>
         </div>
 
@@ -68,18 +70,24 @@ export function FourMoments({
         />
       </div>
 
-      {/* Connected timeline track (desktop horizontal) */}
+      {/* Connected timeline track */}
       <div className="relative mt-7">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-[36px] right-[10%] left-[10%] hidden h-px bg-line-strong lg:block"
+          className="pointer-events-none absolute top-[38px] right-[10%] left-[10%] hidden h-px bg-line-strong lg:block"
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {SLOT_LIST.map((slot, index) => {
             const Icon = SLOT_ICONS[slot.key];
             const reading = bySlot.get(slot.key);
             const isRecorded = Boolean(reading);
+
+            // Descriptive arithmetic comparison against day's own average (when >=2 readings exist)
+            const delta =
+              reading && dailyAverage !== null && readings.length >= 2
+                ? Number((reading.value - dailyAverage).toFixed(1))
+                : null;
 
             return (
               <motion.article
@@ -88,8 +96,8 @@ export function FourMoments({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
-                  duration: 0.42,
-                  delay: 0.16 + index * 0.06,
+                  duration: 0.4,
+                  delay: 0.12 + index * 0.055,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 whileHover={{ y: -3 }}
@@ -98,31 +106,30 @@ export function FourMoments({
                 <SpotlightSurface
                   spotlightColor={
                     isRecorded
-                      ? 'rgba(27, 59, 46, 0.07)'
-                      : 'rgba(201, 104, 82, 0.065)'
+                      ? 'rgba(19, 42, 32, 0.06)'
+                      : 'rgba(200, 95, 71, 0.06)'
                   }
-                  className={`group flex h-full flex-col rounded-2xl border p-4.5 transition-colors duration-200 ${
+                  className={`group flex h-full flex-col rounded-2xl border p-5 transition-colors duration-200 ${
                     isRecorded
-                      ? 'border-sage-strong bg-[#eff3ef] hover:border-forest/35'
-                      : 'border-dashed border-line-strong bg-[#fbf9f4] hover:border-forest/40 hover:bg-paper'
+                      ? 'border-sage-strong bg-[#EDF2ED] hover:border-forest/35'
+                      : 'border-dashed border-line-strong bg-[#FAF7F0] hover:border-forest/40 hover:bg-paper'
                   }`}
                 >
                   <div className="flex h-full flex-col">
                     {/* Node row */}
                     <div className="flex items-center justify-between gap-2">
-                      <motion.div
-                        layout
+                      <div
                         className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
                           isRecorded
-                            ? 'border-forest bg-forest text-ivory shadow-sm'
+                            ? 'border-forest bg-forest text-ivory'
                             : 'border-line-strong bg-paper text-ink-muted group-hover:border-forest/50 group-hover:text-forest'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
-                      </motion.div>
+                      </div>
 
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                           isRecorded
                             ? 'bg-forest/10 text-forest'
                             : 'bg-coral-soft text-coral'
@@ -142,7 +149,7 @@ export function FourMoments({
                     {/* Slot title */}
                     <div className="mt-4">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-medium text-ink-muted tabular-nums">
+                        <span className="font-mono-meta text-[10px] font-medium text-ink-muted">
                           0{index + 1}
                         </span>
                         <span className="text-line-strong">·</span>
@@ -154,12 +161,21 @@ export function FourMoments({
                     {/* Value readout */}
                     <div className="mt-5 flex-1">
                       {reading ? (
-                        <div className="flex items-baseline gap-1.5">
-                          <CountUpNumber
-                            value={reading.value}
-                            className="font-display text-[2.15rem] leading-none font-medium tracking-tight text-forest"
-                          />
-                          <span className="text-xs font-medium text-sage-ink">mg/dl</span>
+                        <div>
+                          <div className="flex items-baseline gap-1.5">
+                            <CountUpNumber
+                              value={reading.value}
+                              className="font-display text-[2.2rem] leading-none font-medium tracking-tight text-forest"
+                            />
+                            <span className="font-mono-meta text-[11px] text-sage-ink">
+                              mg/dl
+                            </span>
+                          </div>
+                          {delta !== null && (
+                            <p className="mt-1.5 font-mono-meta text-[11px] text-ink-muted">
+                              {delta > 0 ? `+${delta}` : delta} vs day avg
+                            </p>
+                          )}
                         </div>
                       ) : (
                         <p className="font-display text-lg text-ink-muted/70 italic">

@@ -39,103 +39,103 @@ export function Layout() {
 
   return (
     <div className="min-h-screen text-ink">
-      {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-paper/95 backdrop-blur-sm lg:flex">
-        <div className="flex items-center gap-3 px-6 pt-7 pb-6">
-          <motion.div whileHover={{ rotate: 8, scale: 1.04 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }}>
-            <BrandMark size={36} />
-          </motion.div>
-          <div>
-            <p className="font-display text-xl leading-none font-medium tracking-tight text-forest">
-              Sweety
-            </p>
-            <p className="mt-1 text-[11px] font-medium tracking-[0.08em] text-ink-muted uppercase">
-              Journal
-            </p>
-          </div>
-        </div>
-
-        <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-2">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => {
-            const active = isRouteActive(to, end);
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={`relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                  active ? 'text-forest' : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="sidebar-active-pill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-sage border border-sage-strong/60"
-                  />
-                )}
-                <Icon className="relative z-10 h-[18px] w-[18px] shrink-0" />
-                <span className="relative z-10">{label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-line p-4">
-          <div className="flex items-center gap-3 rounded-xl border border-line/60 bg-ivory/80 p-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest text-xs font-semibold text-ivory">
-              {initials}
+      {/* Bespoke Editorial Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-line/90 bg-ivory/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Brand */}
+          <NavLink to="/" className="group flex items-center gap-2.5 focus-visible:outline-none">
+            <motion.div
+              whileHover={{ rotate: 10, scale: 1.05 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+            >
+              <BrandMark size={32} />
+            </motion.div>
+            <div className="flex items-baseline gap-2">
+              <span className="font-display text-xl font-medium tracking-tight text-forest">
+                Sweety
+              </span>
+              <span className="hidden font-mono-meta text-[10px] tracking-[0.14em] text-ink-muted uppercase sm:inline">
+                Journal
+              </span>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-ink">{user?.name}</p>
-              <p className="truncate text-xs text-ink-muted">{user?.email}</p>
-            </div>
-          </div>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.98 }}
-            onClick={handleLogout}
-            disabled={logout.isPending}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-sand hover:text-ink disabled:opacity-50"
+          </NavLink>
+
+          {/* Center Pill Navigation (Desktop & Tablet) */}
+          <nav
+            aria-label="Main navigation"
+            className="hidden items-center gap-1 rounded-full border border-line bg-paper p-1 shadow-[0_1px_2px_rgba(19,42,32,0.04)] md:flex"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            {logout.isPending ? 'Signing out…' : 'Sign out'}
-          </motion.button>
-          <p className="mt-3 px-1 text-[11px] leading-snug text-ink-muted">
-            Personal journal only. Not intended for medical advice or diagnosis.
-          </p>
-        </div>
-      </aside>
+            {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => {
+              const active = isRouteActive(to, end);
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={`relative flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    active ? 'text-ivory' : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="top-nav-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-forest"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5" />
+                  <span className="relative z-10">{label}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
 
-      {/* Mobile Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-paper/95 px-4 py-3 backdrop-blur-sm lg:hidden">
-        <div className="flex items-center gap-2.5">
-          <BrandMark size={30} />
-          <span className="font-display text-lg font-medium text-forest">Sweety</span>
+          {/* Right User Identity + Sign out */}
+          <div className="flex items-center gap-2.5">
+            <div className="hidden items-center gap-2 rounded-full border border-line bg-paper py-1 pr-3 pl-1 sm:flex">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-sage text-[11px] font-semibold text-forest">
+                {initials}
+              </div>
+              <span className="max-w-[140px] truncate text-xs font-medium text-ink">
+                {user?.name}
+              </span>
+            </div>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={handleLogout}
+              disabled={logout.isPending}
+              aria-label="Sign out"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-sand hover:text-ink disabled:opacity-50"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {logout.isPending ? 'Signing out…' : 'Sign out'}
+              </span>
+            </motion.button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={logout.isPending}
-          aria-label="Sign out"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-sand hover:text-ink"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Sign out
-        </button>
       </header>
 
-      {/* Main Content */}
-      <main className="pb-24 lg:pl-64 lg:pb-12">
-        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
+      {/* Main Editorial Canvas */}
+      <main className="pb-28 md:pb-14">
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
           <Outlet />
         </div>
       </main>
 
-      {/* Mobile Bottom Nav */}
+      {/* Subtle Footer Disclaimer (Desktop) */}
+      <footer className="hidden border-t border-line/70 py-6 md:block">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 text-xs text-ink-muted sm:px-6 lg:px-8">
+          <span>Sweety Journal · A little more clarity, every day.</span>
+          <span>Personal glucose tracking log only · Not intended for medical advice or diagnosis.</span>
+        </div>
+      </footer>
+
+      {/* Mobile Floating Dock Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-line bg-paper/95 px-2 py-2 backdrop-blur-sm lg:hidden"
+        className="fixed inset-x-4 bottom-4 z-30 flex items-center justify-around rounded-2xl border border-line-strong/80 bg-paper/95 p-1.5 shadow-[var(--shadow-elevated)] backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => {
           const active = isRouteActive(to, end);
@@ -144,18 +144,18 @@ export function Layout() {
               key={to}
               to={to}
               end={end}
-              className={`relative flex min-w-[88px] flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-medium transition-colors ${
-                active ? 'text-forest' : 'text-ink-muted hover:text-ink'
+              className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition-colors ${
+                active ? 'text-ivory' : 'text-ink-muted hover:text-ink'
               }`}
             >
               {active && (
                 <motion.span
-                  layoutId="mobile-active-pill"
-                  transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-sage"
+                  layoutId="mobile-dock-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-forest"
                 />
               )}
-              <Icon className="relative z-10 h-[18px] w-[18px]" />
+              <Icon className="relative z-10 h-4 w-4" />
               <span className="relative z-10">{label}</span>
             </NavLink>
           );

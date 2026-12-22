@@ -25,18 +25,18 @@ export function DateNavigator({ date, onChange, compact = false }: DateNavigator
 
   return (
     <div className="inline-flex flex-wrap items-center gap-2">
-      <div className="inline-flex items-center rounded-xl border border-line bg-paper p-1 shadow-[0_1px_2px_rgba(27,59,46,0.03)]">
+      <div className="inline-flex items-center rounded-full border border-line bg-paper p-1 shadow-[0_1px_2px_rgba(19,42,32,0.04)]">
         <button
           type="button"
           onClick={handlePrev}
           aria-label="Previous day"
-          className="rounded-lg p-2 text-ink-secondary transition-colors hover:bg-sand hover:text-ink"
+          className="rounded-full p-2 text-ink-secondary transition-colors hover:bg-sand hover:text-ink"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
 
-        <label className="relative flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-ivory">
-          <Calendar className="h-4 w-4 shrink-0 text-forest" />
+        <label className="relative flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-ivory">
+          <Calendar className="h-3.5 w-3.5 shrink-0 text-forest" />
           <span className="tabular-nums whitespace-nowrap">
             {compact ? formatReadableDate(date) : relLabel}
           </span>
@@ -60,7 +60,7 @@ export function DateNavigator({ date, onChange, compact = false }: DateNavigator
           onClick={handleNext}
           disabled={isToday}
           aria-label="Next day"
-          className="rounded-lg p-2 text-ink-secondary transition-colors hover:bg-sand hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+          className="rounded-full p-2 text-ink-secondary transition-colors hover:bg-sand hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -70,7 +70,7 @@ export function DateNavigator({ date, onChange, compact = false }: DateNavigator
         <button
           type="button"
           onClick={() => onChange(today)}
-          className="rounded-xl border border-sage-strong bg-sage px-3 py-2 text-xs font-medium text-sage-ink transition-colors hover:bg-sage-strong"
+          className="rounded-full border border-sage-strong bg-sage px-3.5 py-2 text-xs font-semibold text-sage-ink transition-colors hover:bg-sage-strong"
         >
           Back to today
         </button>

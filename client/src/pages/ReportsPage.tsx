@@ -3,10 +3,10 @@ import { motion } from 'framer-motion';
 import { CalendarDays, CalendarRange, Clock } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { DateNavigator } from '../components/DateNavigator';
+import { CountUpNumber } from '../components/motion/CountUpNumber';
 import { ReportsSkeleton } from '../components/motion/EditorialSkeleton';
 import { RangeTrack } from '../components/motion/RangeTrack';
 import { SplitHeadline } from '../components/motion/SplitHeadline';
-import { StatCard } from '../components/StatCard';
 import { EmptyState, ErrorBanner } from '../components/StateViews';
 import { useReports } from '../hooks/useReports';
 import { SLOT_META } from '../lib/constants';
@@ -17,8 +17,6 @@ import {
   isValidYMD,
 } from '../lib/dates';
 
-type ReportSectionId = 'daily' | 'mtd' | 'monthly';
-
 export function ReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialParam = searchParams.get('date');
@@ -27,71 +25,39 @@ export function ReportsPage() {
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     initialParam && isValidYMD(initialParam) && initialParam <= today ? initialParam : today,
   );
-  const [activeJump, setActiveJump] = useState<ReportSectionId>('daily');
 
   const handleDateChange = (nextDate: string) => {
     setSelectedDate(nextDate);
     setSearchParams({ date: nextDate }, { replace: true });
   };
 
-  const jumpTo = (id: ReportSectionId) => {
-    setActiveJump(id);
-    const el = document.getElementById(`${id}-report-section`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const { data: report, isLoading, isError, error, refetch } = useReports(selectedDate);
+
+  const monthDelta =
+    report &&
+    report.monthToDate.average !== null &&
+    report.monthly.average !== null
+      ? Number((report.monthToDate.average - report.monthly.average).toFixed(1))
+      : null;
 
   return (
     <div className="space-y-7">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-coral uppercase">
-            Summaries
+          <p className="font-mono-meta text-[11px] font-medium tracking-[0.14em] text-coral uppercase">
+            Analytical Dossier
           </p>
           <SplitHeadline
             text="Reports"
-            className="font-display mt-1 text-3xl font-medium tracking-tight text-ink sm:text-[2.2rem]"
+            className="font-display mt-1 text-3xl font-medium tracking-tight text-ink sm:text-[2.3rem]"
           />
           <p className="mt-1 text-sm text-ink-secondary">
-            Accurate daily, month-to-date, and previous calendar month aggregates.
+            Daily, month-to-date, and previous calendar month aggregates from PostgreSQL.
           </p>
         </div>
 
         <DateNavigator date={selectedDate} onChange={handleDateChange} compact />
       </header>
-
-      {/* Quick-jump segmented navigation */}
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-line bg-paper p-1 shadow-[0_1px_2px_rgba(27,59,46,0.03)]">
-        {(
-          [
-            ['daily', 'Daily report'],
-            ['mtd', 'Month-to-date'],
-            ['monthly', 'Monthly report'],
-          ] as const
-        ).map(([id, label]) => {
-          const active = activeJump === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => jumpTo(id)}
-              className={`relative rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
-                active ? 'text-ivory' : 'text-ink-secondary hover:text-ink'
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="reports-jump-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-forest"
-                />
-              )}
-              <span className="relative z-10">{label}</span>
-            </button>
-          );
-        })}
-      </div>
 
       {isLoading ? (
         <ReportsSkeleton />
@@ -101,15 +67,126 @@ export function ReportsPage() {
           onRetry={() => void refetch()}
         />
       ) : report ? (
-        <div className="space-y-8">
-          {/* 1. Daily Report */}
+        <div className="space-y-7">
+          {/* Unified 3-Period Comparative Strip */}
           <motion.section
-            id="daily-report-section"
+            aria-label="Three-period overview comparison"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 overflow-hidden rounded-3xl border border-line bg-paper shadow-[var(--shadow-card)] md:grid-cols-3 md:divide-x md:divide-line"
+          >
+            {/* Daily column */}
+            <div className="bg-forest p-6 text-ivory">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-meta text-[10px] tracking-[0.14em] text-[#A9C0B0] uppercase">
+                  Daily
+                </span>
+                <span className="font-mono-meta text-[11px] text-[#DCE7DF]">
+                  {report.daily.count} {report.daily.count === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[#B9CFC0]">
+                {formatReadableDate(report.daily.date)}
+              </p>
+              <div className="mt-4 flex items-baseline gap-1.5">
+                {report.daily.average !== null ? (
+                  <>
+                    <CountUpNumber
+                      value={report.daily.average}
+                      decimals={1}
+                      className="font-display text-4xl font-normal text-ivory"
+                    />
+                    <span className="font-mono-meta text-[11px] text-[#B9CFC0]">mg/dl avg</span>
+                  </>
+                ) : (
+                  <span className="font-display text-4xl text-ivory/45">—</span>
+                )}
+              </div>
+              <p className="mt-3 font-mono-meta text-[11px] text-[#A9C0B0]">
+                {report.daily.lowest !== null && report.daily.highest !== null
+                  ? `Range ${report.daily.lowest}–${report.daily.highest} mg/dl`
+                  : 'No readings logged'}
+              </p>
+            </div>
+
+            {/* MTD column */}
+            <div className="border-t border-line p-6 md:border-t-0">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-meta text-[10px] tracking-[0.14em] text-ink-muted uppercase">
+                  Month-to-date
+                </span>
+                <span className="font-mono-meta text-[11px] text-ink-muted">
+                  {report.monthToDate.count}{' '}
+                  {report.monthToDate.count === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-ink-secondary">
+                {formatDateRange(report.monthToDate.startDate, report.monthToDate.endDate)}
+              </p>
+              <div className="mt-4 flex items-baseline gap-1.5">
+                {report.monthToDate.average !== null ? (
+                  <>
+                    <CountUpNumber
+                      value={report.monthToDate.average}
+                      decimals={1}
+                      className="font-display text-4xl font-normal text-ink"
+                    />
+                    <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl avg</span>
+                  </>
+                ) : (
+                  <span className="font-display text-4xl text-ink-muted/60">—</span>
+                )}
+              </div>
+              <p className="mt-3 font-mono-meta text-[11px] text-ink-muted">
+                {report.monthToDate.lowest !== null && report.monthToDate.highest !== null
+                  ? `Range ${report.monthToDate.lowest}–${report.monthToDate.highest} mg/dl`
+                  : 'No readings logged'}
+              </p>
+            </div>
+
+            {/* Previous Month column */}
+            <div className="border-t border-line bg-ivory/45 p-6 md:border-t-0">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-meta text-[10px] tracking-[0.14em] text-coral uppercase">
+                  Monthly (Previous)
+                </span>
+                <span className="font-mono-meta text-[11px] text-ink-muted">
+                  {report.monthly.count} {report.monthly.count === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-ink-secondary">
+                {formatDateRange(report.monthly.startDate, report.monthly.endDate)}
+              </p>
+              <div className="mt-4 flex items-baseline gap-1.5">
+                {report.monthly.average !== null ? (
+                  <>
+                    <CountUpNumber
+                      value={report.monthly.average}
+                      decimals={1}
+                      className="font-display text-4xl font-normal text-ink"
+                    />
+                    <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl avg</span>
+                  </>
+                ) : (
+                  <span className="font-display text-4xl text-ink-muted/60">—</span>
+                )}
+              </div>
+              <p className="mt-3 font-mono-meta text-[11px] text-ink-muted">
+                {report.monthly.lowest !== null && report.monthly.highest !== null
+                  ? `Range ${report.monthly.lowest}–${report.monthly.highest} mg/dl`
+                  : 'No readings logged'}
+              </p>
+            </div>
+          </motion.section>
+
+          {/* 1. Daily Report Detail */}
+          <motion.section
             aria-labelledby="daily-report-heading"
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="sweety-card scroll-mt-24 p-6 sm:p-7"
+            transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="sweety-card p-6 sm:p-7"
           >
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-5">
               <div className="flex items-start gap-3">
@@ -128,7 +205,7 @@ export function ReportsPage() {
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-sage px-3 py-1 text-xs font-medium text-sage-ink tabular-nums">
+              <span className="rounded-full bg-sage px-3 py-1 font-mono-meta text-xs font-medium text-sage-ink">
                 {report.daily.count} {report.daily.count === 1 ? 'reading' : 'readings'}
               </span>
             </div>
@@ -142,23 +219,33 @@ export function ReportsPage() {
               </div>
             ) : (
               <>
-                <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-                  <StatCard label="Highest" value={report.daily.highest} delay={0.04} />
-                  <StatCard label="Lowest" value={report.daily.lowest} delay={0.08} />
-                  <StatCard
-                    label="Average"
-                    value={report.daily.average}
-                    format="decimal"
-                    tone="accent"
-                    delay={0.12}
-                  />
-                  <StatCard
-                    label="Readings"
-                    value={report.daily.count}
-                    unit="entries"
-                    tone="sage"
-                    delay={0.16}
-                  />
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="sweety-inset p-4">
+                    <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Highest</p>
+                    <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                      {report.daily.highest} <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                    </p>
+                  </div>
+                  <div className="sweety-inset p-4">
+                    <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Lowest</p>
+                    <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                      {report.daily.lowest} <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-forest bg-forest p-4 text-ivory">
+                    <p className="font-mono-meta text-[10px] text-[#B9CFC0] uppercase">Average</p>
+                    <p className="mt-1 font-display text-2xl font-medium tabular-nums">
+                      {report.daily.average?.toFixed(1)}{' '}
+                      <span className="font-mono-meta text-[11px] text-[#B9CFC0]">mg/dl</span>
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-sage-strong bg-sage p-4">
+                    <p className="font-mono-meta text-[10px] text-sage-ink uppercase">Count</p>
+                    <p className="mt-1 font-display text-2xl font-medium text-forest tabular-nums">
+                      {report.daily.count}{' '}
+                      <span className="font-mono-meta text-[11px] text-sage-ink">entries</span>
+                    </p>
+                  </div>
                 </div>
 
                 {report.daily.lowest !== null &&
@@ -172,13 +259,13 @@ export function ReportsPage() {
                     />
                   )}
 
-                <div className="mt-6 overflow-hidden rounded-xl border border-line">
+                <div className="mt-6 overflow-hidden rounded-2xl border border-line">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-ivory text-xs font-medium tracking-wide text-ink-muted uppercase">
+                    <thead className="bg-ivory font-mono-meta text-[10px] tracking-wider text-ink-muted uppercase">
                       <tr>
                         <th className="px-4 py-3">Time slot</th>
-                        <th className="hidden px-4 py-3 sm:table-cell">Date</th>
-                        <th className="px-4 py-3 text-right">Value</th>
+                        <th className="hidden px-4 py-3 sm:table-cell">Calendar date</th>
+                        <th className="px-4 py-3 text-right">Reading</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line/80 bg-paper">
@@ -187,14 +274,16 @@ export function ReportsPage() {
                           <td className="px-4 py-3.5 font-medium text-ink">
                             {SLOT_META[r.slot].label}
                           </td>
-                          <td className="hidden px-4 py-3.5 text-ink-secondary tabular-nums sm:table-cell">
+                          <td className="hidden px-4 py-3.5 font-mono-meta text-xs text-ink-secondary sm:table-cell">
                             {formatReadableDate(r.date)}
                           </td>
                           <td className="px-4 py-3.5 text-right">
                             <span className="font-display text-lg font-medium text-forest tabular-nums">
                               {r.value}
                             </span>
-                            <span className="ml-1 text-xs text-ink-muted">mg/dl</span>
+                            <span className="ml-1 font-mono-meta text-[11px] text-ink-muted">
+                              mg/dl
+                            </span>
                           </td>
                         </tr>
                       ))}
@@ -205,152 +294,192 @@ export function ReportsPage() {
             )}
           </motion.section>
 
-          {/* 2. Month-to-date Report */}
-          <motion.section
-            id="mtd-report-section"
-            aria-labelledby="mtd-report-heading"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="sweety-card scroll-mt-24 p-6 sm:p-7"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-5">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sage text-forest">
-                  <CalendarRange className="h-4 w-4" />
+          {/* 2 & 3. Month-to-date & Previous Month Side-by-Side Dossiers */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Month-to-date */}
+            <motion.section
+              aria-labelledby="mtd-report-heading"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              className="sweety-card flex flex-col justify-between p-6 sm:p-7"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3 border-b border-line pb-5">
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sage text-forest">
+                      <CalendarRange className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h2
+                        id="mtd-report-heading"
+                        className="font-display text-2xl font-medium text-ink"
+                      >
+                        Month-to-date report
+                      </h2>
+                      <p className="mt-0.5 text-sm text-ink-secondary">
+                        {formatDateRange(report.monthToDate.startDate, report.monthToDate.endDate)}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-sand px-3 py-1 font-mono-meta text-xs font-medium text-ink-secondary">
+                    {report.monthToDate.count}
+                  </span>
                 </div>
-                <div>
-                  <h2
-                    id="mtd-report-heading"
-                    className="font-display text-2xl font-medium text-ink"
-                  >
-                    Month-to-date report
-                  </h2>
-                  <p className="mt-0.5 text-sm text-ink-secondary">
-                    {formatDateRange(report.monthToDate.startDate, report.monthToDate.endDate)}
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-sand px-3 py-1 text-xs font-medium text-ink-secondary tabular-nums">
-                {report.monthToDate.count}{' '}
-                {report.monthToDate.count === 1 ? 'reading' : 'readings'}
-              </span>
-            </div>
 
-            {report.monthToDate.count === 0 ? (
-              <div className="mt-6">
-                <EmptyState
-                  title="No month-to-date readings"
-                  description={`No readings were logged between ${formatDateRange(report.monthToDate.startDate, report.monthToDate.endDate)}.`}
-                />
-              </div>
-            ) : (
-              <>
-                <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-                  <StatCard label="Highest" value={report.monthToDate.highest} />
-                  <StatCard label="Lowest" value={report.monthToDate.lowest} />
-                  <StatCard
-                    label="Average"
-                    value={report.monthToDate.average}
-                    format="decimal"
-                    tone="accent"
-                  />
-                  <StatCard
-                    label="Readings"
-                    value={report.monthToDate.count}
-                    unit="entries"
-                    tone="sage"
-                  />
-                </div>
-                {report.monthToDate.lowest !== null &&
-                  report.monthToDate.highest !== null &&
-                  report.monthToDate.average !== null && (
-                    <RangeTrack
-                      low={report.monthToDate.lowest}
-                      high={report.monthToDate.highest}
-                      average={report.monthToDate.average}
-                      label="Month-to-date span"
+                {report.monthToDate.count === 0 ? (
+                  <div className="mt-6">
+                    <EmptyState
+                      title="No month-to-date readings"
+                      description={`No readings were logged between ${formatDateRange(report.monthToDate.startDate, report.monthToDate.endDate)}.`}
                     />
-                  )}
-              </>
-            )}
-          </motion.section>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-6 grid grid-cols-2 gap-3">
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Average</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-forest tabular-nums">
+                          {report.monthToDate.average?.toFixed(1)}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                        </p>
+                      </div>
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Readings</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                          {report.monthToDate.count}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">entries</span>
+                        </p>
+                      </div>
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Highest</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                          {report.monthToDate.highest}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                        </p>
+                      </div>
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Lowest</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                          {report.monthToDate.lowest}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                        </p>
+                      </div>
+                    </div>
 
-          {/* 3. Monthly Report (Previous Calendar Month) */}
-          <motion.section
-            id="monthly-report-section"
-            aria-labelledby="monthly-report-heading"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="sweety-card scroll-mt-24 p-6 sm:p-7"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-5">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-coral-soft text-coral">
-                  <CalendarDays className="h-4 w-4" />
-                </div>
-                <div>
-                  <h2
-                    id="monthly-report-heading"
-                    className="font-display text-2xl font-medium text-ink"
-                  >
-                    Monthly report
-                  </h2>
-                  <p className="mt-0.5 text-sm text-ink-secondary">
-                    Previous full calendar month ·{' '}
-                    {formatDateRange(report.monthly.startDate, report.monthly.endDate)}
-                  </p>
-                </div>
+                    {report.monthToDate.lowest !== null &&
+                      report.monthToDate.highest !== null &&
+                      report.monthToDate.average !== null && (
+                        <RangeTrack
+                          low={report.monthToDate.lowest}
+                          high={report.monthToDate.highest}
+                          average={report.monthToDate.average}
+                          label="Month-to-date span"
+                        />
+                      )}
+                  </>
+                )}
               </div>
-              <span className="rounded-full bg-sand px-3 py-1 text-xs font-medium text-ink-secondary tabular-nums">
-                {report.monthly.count} {report.monthly.count === 1 ? 'reading' : 'readings'}
-              </span>
-            </div>
 
-            {report.monthly.count === 0 ? (
-              <div className="mt-6">
-                <EmptyState
-                  title={`No readings in ${report.monthly.label}`}
-                  description={`No readings were recorded during ${formatDateRange(report.monthly.startDate, report.monthly.endDate)}.`}
-                />
-              </div>
-            ) : (
-              <>
-                <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-                  <StatCard label="Highest" value={report.monthly.highest} />
-                  <StatCard label="Lowest" value={report.monthly.lowest} />
-                  <StatCard
-                    label="Average"
-                    value={report.monthly.average}
-                    format="decimal"
-                    tone="accent"
-                  />
-                  <StatCard
-                    label="Readings"
-                    value={report.monthly.count}
-                    unit="entries"
-                    tone="sage"
-                  />
+              {monthDelta !== null && (
+                <p className="mt-4 font-mono-meta text-[11px] text-ink-muted">
+                  MTD average is {monthDelta > 0 ? `+${monthDelta}` : monthDelta} mg/dl vs{' '}
+                  {report.monthly.label}
+                </p>
+              )}
+            </motion.section>
+
+            {/* Previous Month */}
+            <motion.section
+              aria-labelledby="monthly-report-heading"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="sweety-card flex flex-col justify-between p-6 sm:p-7"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3 border-b border-line pb-5">
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-coral-soft text-coral">
+                      <CalendarDays className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h2
+                        id="monthly-report-heading"
+                        className="font-display text-2xl font-medium text-ink"
+                      >
+                        Monthly report
+                      </h2>
+                      <p className="mt-0.5 text-sm text-ink-secondary">
+                        Previous full calendar month ·{' '}
+                        {formatDateRange(report.monthly.startDate, report.monthly.endDate)}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-sand px-3 py-1 font-mono-meta text-xs font-medium text-ink-secondary">
+                    {report.monthly.count}
+                  </span>
                 </div>
-                {report.monthly.lowest !== null &&
-                  report.monthly.highest !== null &&
-                  report.monthly.average !== null && (
-                    <RangeTrack
-                      low={report.monthly.lowest}
-                      high={report.monthly.highest}
-                      average={report.monthly.average}
-                      label={`${report.monthly.label} span`}
+
+                {report.monthly.count === 0 ? (
+                  <div className="mt-6">
+                    <EmptyState
+                      title={`No readings in ${report.monthly.label}`}
+                      description={`No readings were recorded during ${formatDateRange(report.monthly.startDate, report.monthly.endDate)}.`}
                     />
-                  )}
-              </>
-            )}
-          </motion.section>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-6 grid grid-cols-2 gap-3">
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Average</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-forest tabular-nums">
+                          {report.monthly.average?.toFixed(1)}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                        </p>
+                      </div>
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Readings</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                          {report.monthly.count}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">entries</span>
+                        </p>
+                      </div>
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Highest</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                          {report.monthly.highest}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                        </p>
+                      </div>
+                      <div className="sweety-inset p-4">
+                        <p className="font-mono-meta text-[10px] text-ink-muted uppercase">Lowest</p>
+                        <p className="mt-1 font-display text-2xl font-medium text-ink tabular-nums">
+                          {report.monthly.lowest}{' '}
+                          <span className="font-mono-meta text-[11px] text-ink-muted">mg/dl</span>
+                        </p>
+                      </div>
+                    </div>
 
-          <p className="text-center text-xs text-ink-muted">
-            All averages are rounded to one decimal place. Calendar dates use{' '}
-            {report.timezone}. Sweety does not provide medical diagnoses or advice.
-          </p>
+                    {report.monthly.lowest !== null &&
+                      report.monthly.highest !== null &&
+                      report.monthly.average !== null && (
+                        <RangeTrack
+                          low={report.monthly.lowest}
+                          high={report.monthly.highest}
+                          average={report.monthly.average}
+                          label={`${report.monthly.label} span`}
+                        />
+                      )}
+                  </>
+                )}
+              </div>
+
+              <p className="mt-4 font-mono-meta text-[11px] text-ink-muted">
+                Full calendar boundaries · {report.timezone}
+              </p>
+            </motion.section>
+          </div>
         </div>
       ) : null}
     </div>

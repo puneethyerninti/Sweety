@@ -1,37 +1,45 @@
 @import "tailwindcss";
 
 @theme {
-  /* Palette — Warm Ivory, Deep Forest Green, Muted Sage, Restrained Coral */
-  --color-ivory: #f8f5ee;
-  --color-paper: #fcfbf8;
-  --color-sand: #efeae0;
-  --color-line: #e4ddd0;
-  --color-line-strong: #d2c9b8;
+  /* Botanical Editorial Palette — Warm Ivory, Deep Forest Ink, Muted Sage, Terracotta Coral */
+  --color-ivory: #f6f2e9;
+  --color-paper: #fffdf9;
+  --color-sand: #ece7dc;
+  --color-line: #e2dbcd;
+  --color-line-strong: #cfc6b4;
 
-  --color-forest: #1b3b2e;
-  --color-forest-hover: #142c22;
-  --color-forest-soft: #264d3c;
+  --color-forest: #132a20;
+  --color-forest-hover: #0d1f17;
+  --color-forest-soft: #1f4233;
 
-  --color-sage: #e6ece6;
-  --color-sage-strong: #d6e1d7;
-  --color-sage-ink: #385545;
+  --color-sage: #e4ebe4;
+  --color-sage-strong: #cedbce;
+  --color-sage-ink: #324f40;
 
-  --color-coral: #c96852;
-  --color-coral-hover: #b65944;
-  --color-coral-soft: #f7e9e5;
-  --color-coral-line: #eccbc3;
+  --color-coral: #c85f47;
+  --color-coral-hover: #b45039;
+  --color-coral-soft: #f8e9e4;
+  --color-coral-line: #e9c5bc;
 
-  --color-ink: #1d2622;
-  --color-ink-secondary: #4e5b54;
-  --color-ink-muted: #76827b;
+  --color-ink: #17211d;
+  --color-ink-secondary: #4a5751;
+  --color-ink-muted: #738079;
 
   /* Typography */
   --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Subtle elevation */
-  --shadow-card: 0 1px 2px rgba(27, 59, 46, 0.04), 0 10px 28px -18px rgba(27, 59, 46, 0.14);
-  --shadow-popover: 0 12px 36px -12px rgba(27, 59, 46, 0.18), 0 2px 6px rgba(27, 59, 46, 0.06);
+  /* Tactile elevation */
+  --shadow-card:
+    0 1px 1px rgba(19, 42, 32, 0.03),
+    0 6px 20px -12px rgba(19, 42, 32, 0.12);
+  --shadow-elevated:
+    0 1px 2px rgba(19, 42, 32, 0.05),
+    0 18px 40px -18px rgba(19, 42, 32, 0.22);
+  --shadow-popover:
+    0 14px 36px -12px rgba(19, 42, 32, 0.24),
+    0 2px 6px rgba(19, 42, 32, 0.06);
 }
 
 @layer base {
@@ -48,8 +56,8 @@
     min-height: 100vh;
     background-color: var(--color-ivory);
     background-image:
-      radial-gradient(circle at 12% 0%, rgba(214, 225, 215, 0.35), transparent 42%),
-      radial-gradient(circle at 92% 8%, rgba(236, 203, 195, 0.2), transparent 36%);
+      radial-gradient(ellipse 75% 45% at 10% -5%, rgba(206, 219, 206, 0.34), transparent 60%),
+      radial-gradient(ellipse 55% 40% at 92% 0%, rgba(233, 197, 188, 0.18), transparent 55%);
     background-attachment: fixed;
     color: var(--color-ink);
   }
@@ -79,22 +87,27 @@
   font-optical-sizing: auto;
 }
 
+.font-mono-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Soft editorial card surface */
+/* Gallery paper surface with crisp hairline */
 .sweety-card {
   background-color: var(--color-paper);
   border: 1px solid var(--color-line);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   box-shadow: var(--shadow-card);
 }
 
-.sweety-card-sage {
-  background-color: var(--color-sage);
-  border: 1px solid var(--color-sage-strong);
-  border-radius: 1rem;
+.sweety-inset {
+  background-color: var(--color-ivory);
+  border: 1px solid var(--color-line);
+  border-radius: 0.9rem;
 }
 
 @keyframes sweety-fade-in {
@@ -124,9 +137,9 @@
 .sweety-shimmer {
   background: linear-gradient(
     90deg,
-    #efeae0 25%,
-    #f7f4ed 50%,
-    #efeae0 75%
+    #ece7dc 25%,
+    #f6f2e9 50%,
+    #ece7dc 75%
   );
   background-size: 200% 100%;
   animation: sweety-shimmer 1.6s ease-in-out infinite;
