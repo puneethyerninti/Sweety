@@ -21,7 +21,8 @@
   - **Four Moments** daily checklist (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`) with completeness progress bar and quick add/edit/delete actions.
 
 - **Readings Management & Validation**
-  - Create, list (with date range, slot filters, and optional `?page=1&limit=20` pagination), edit, and delete (with confirmation dialog).
+  - Create, list (with date range, slot filters, Day cards, paginated Table view powered by `GET /api/readings?page=1&limit=20`, and CSV export), edit, and delete (with confirmation dialog).
+  - Quick one-click **Fill demo account** button on the Login page for instant evaluation.
   - Enforced identically on client (React Hook Form + Zod), server (Zod + service checks), and PostgreSQL (`CHECK` and `UNIQUE` constraints):
     - Missing value: `"Please enter a glucose value."`
     - Whole number `40–600` (rejects decimals & out-of-range): `"Value must be between 40 and 600 mg/dl."`
@@ -33,6 +34,7 @@
   - **Daily report**: selected date, highest, lowest, average (rounded to 1 decimal), count, and slot-ordered readings table.
   - **Month-to-date report**: 1st of the selected month through the selected date.
   - **Monthly report**: entire previous calendar month.
+  - **Moment pattern breakdown**: Month-to-date averages, min–max range, and entry counts grouped by each of the 4 daily checkpoints, plus **Export CSV** download.
   - Handles month boundaries, January→December year transitions, and leap years (e.g. Feb 29, 2024).
   - Returns `null` (rendered as friendly empty states) when no readings exist — never displays `0` as an average.
   - PostgreSQL `DATE` values (OID `1082`) are parsed as raw `YYYY-MM-DD` strings to avoid UTC timezone shifts.
@@ -214,7 +216,6 @@ All errors return a consistent JSON shape:
 - **Empty averages:** Aggregations return `null` when `count === 0` so `0` is never misrepresented as an average.
 
 ### What I Would Improve With More Time
-- **UI Pagination Controls & CSV/PDF Export:** Wire the backend's `?page=&limit=` pagination directly into the Readings table view for multi-year logs, and add clinician-ready CSV/PDF report exports.
 - **Redis Report Caching & BullMQ Reminders:** Cache `/api/reports` responses per user/date in Redis (invalidated on reading mutations) and schedule a daily reminder job for users who have fewer than 4 readings logged.
 - **End-to-End Browser Tests & CI:** Add Playwright E2E coverage running in GitHub Actions alongside the existing server and client test suites.
 - **Per-User Timezone Preference & Target Bands:** Allow users to configure their own timezone and optional personal target range markers on their trend charts.
