@@ -1,3 +1,7 @@
+import { motion } from 'framer-motion';
+import { CountUpNumber } from './motion/CountUpNumber';
+import { SpotlightSurface } from './motion/SpotlightSurface';
+
 interface StatCardProps {
   label: string;
   value: number | null;
@@ -5,6 +9,7 @@ interface StatCardProps {
   subtitle?: string;
   tone?: 'default' | 'sage' | 'accent';
   format?: 'integer' | 'decimal';
+  delay?: number;
 }
 
 export function StatCard({
@@ -14,60 +19,77 @@ export function StatCard({
   subtitle,
   tone = 'default',
   format = 'integer',
+  delay = 0,
 }: StatCardProps) {
+  const isDark = tone === 'accent';
   const surfaceClass =
     tone === 'sage'
       ? 'bg-sage border-sage-strong'
-      : tone === 'accent'
-        ? 'bg-forest border-forest text-ivory'
-        : 'bg-paper border-line';
+      : isDark
+        ? 'bg-forest border-forest text-ivory shadow-[0_12px_28px_-14px_rgba(27,59,46,0.42)]'
+        : 'bg-paper border-line shadow-[var(--shadow-card)]';
 
-  const isDark = tone === 'accent';
-  const displayValue =
-    value === null
-      ? '—'
-      : format === 'decimal'
-        ? value.toFixed(1)
-        : String(value);
+  const spotlightColor = isDark
+    ? 'rgba(248, 245, 238, 0.11)'
+    : 'rgba(27, 59, 46, 0.055)';
 
   return (
-    <div
-      className={`rounded-2xl border p-5 transition-colors ${surfaceClass}`}
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{ y: -2 }}
+      className="h-full"
     >
-      <p
-        className={`text-xs font-medium tracking-wide uppercase ${
-          isDark ? 'text-[#B9CFC0]' : 'text-ink-muted'
-        }`}
+      <SpotlightSurface
+        spotlightColor={spotlightColor}
+        className={`h-full rounded-2xl border p-5 transition-colors ${surfaceClass}`}
       >
-        {label}
-      </p>
-      <div className="mt-2.5 flex items-baseline gap-1.5">
-        <span
-          className={`font-display tabular-nums text-3xl font-medium leading-none tracking-tight ${
-            isDark ? 'text-ivory' : value === null ? 'text-ink-muted' : 'text-ink'
+        <p
+          className={`text-xs font-medium tracking-wide uppercase ${
+            isDark ? 'text-[#B9CFC0]' : 'text-ink-muted'
           }`}
         >
-          {displayValue}
-        </span>
-        {value !== null && unit && (
-          <span
-            className={`text-xs font-medium ${
-              isDark ? 'text-[#B9CFC0]' : 'text-ink-muted'
+          {label}
+        </p>
+        <div className="mt-2.5 flex items-baseline gap-1.5">
+          {value === null ? (
+            <span
+              className={`font-display tabular-nums text-3xl font-medium leading-none tracking-tight ${
+                isDark ? 'text-ivory/60' : 'text-ink-muted'
+              }`}
+            >
+              —
+            </span>
+          ) : (
+            <CountUpNumber
+              value={value}
+              decimals={format === 'decimal' ? 1 : 0}
+              className={`font-display text-3xl font-medium leading-none tracking-tight ${
+                isDark ? 'text-ivory' : 'text-ink'
+              }`}
+            />
+          )}
+          {value !== null && unit && (
+            <span
+              className={`text-xs font-medium ${
+                isDark ? 'text-[#B9CFC0]' : 'text-ink-muted'
+              }`}
+            >
+              {unit}
+            </span>
+          )}
+        </div>
+        {subtitle && (
+          <p
+            className={`mt-2 text-xs ${
+              isDark ? 'text-[#B9CFC0]' : 'text-ink-secondary'
             }`}
           >
-            {unit}
-          </span>
+            {subtitle}
+          </p>
         )}
-      </div>
-      {subtitle && (
-        <p
-          className={`mt-2 text-xs ${
-            isDark ? 'text-[#B9CFC0]' : 'text-ink-secondary'
-          }`}
-        >
-          {subtitle}
-        </p>
-      )}
-    </div>
+      </SpotlightSurface>
+    </motion.div>
   );
 }

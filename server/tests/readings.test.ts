@@ -264,4 +264,26 @@ describe('Readings API & Validation', () => {
       ),
     ).rejects.toThrow();
   });
+
+  it('rejects malformed UUID params with 400 and scientific notation values with 400', async () => {
+    const { agent } = await registerAndLoginAgent({
+      name: 'Edge Case User',
+      email: 'edge@example.com',
+      password: 'Password123!',
+    });
+
+    const badPatch = await agent.patch('/api/readings/not-a-uuid').send({ value: 110 });
+    expect(badPatch.status).toBe(400);
+
+    const badDelete = await agent.delete('/api/readings/not-a-uuid');
+    expect(badDelete.status).toBe(400);
+
+    const sciNotation = await agent.post('/api/readings').send({
+      date: '2026-10-15',
+      slot: 'morning',
+      value: '1e2',
+    });
+    expect(sciNotation.status).toBe(400);
+    expect(sciNotation.body.error.message).toBe('Value must be between 40 and 600 mg/dl.');
+  });
 });

@@ -32,13 +32,14 @@ function buildReadingsQuery(filter: ReadingsFilter): string {
   return qs ? `/readings?${qs}` : '/readings';
 }
 
-export function useReadings(filter: ReadingsFilter = {}) {
+export function useReadings(filter: ReadingsFilter = {}, options: { enabled?: boolean } = {}) {
   return useQuery<Reading[]>({
     queryKey: ['readings', filter],
     queryFn: async () => {
       const res = await apiRequest<{ readings: Reading[] }>(buildReadingsQuery(filter));
       return res.readings;
     },
+    enabled: options.enabled ?? true,
   });
 }
 

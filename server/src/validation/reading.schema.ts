@@ -20,6 +20,7 @@ const glucoseValueSchema = z.preprocess(
     if (typeof raw === 'string') {
       const trimmed = raw.trim();
       if (trimmed === '') return undefined;
+      if (!/^-?\d+(\.\d+)?$/.test(trimmed)) return Number.NaN;
       return Number(trimmed);
     }
     return raw;

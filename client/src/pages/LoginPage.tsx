@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { BrandMark } from '../components/BrandMark';
+import { AuthAmbientPanel } from '../components/motion/AuthAmbientPanel';
+import { SplitHeadline } from '../components/motion/SplitHeadline';
 import { useCurrentUser, useLogin } from '../hooks/useAuth';
 import { ApiError } from '../lib/api';
 import { loginFormSchema, type LoginFormValues } from '../lib/validation';
@@ -46,46 +49,12 @@ export function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen bg-ivory lg:grid-cols-[1.05fr_1fr]">
-      {/* Brand Panel */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-forest p-12 text-ivory lg:flex">
-        <div className="flex items-center gap-3">
-          <BrandMark size={38} className="ring-1 ring-ivory/20 rounded-[11px]" />
-          <div>
-            <p className="font-display text-xl leading-none font-medium">Sweety</p>
-            <p className="mt-1 text-[11px] tracking-[0.12em] text-[#A9C0B0] uppercase">
-              Journal
-            </p>
-          </div>
-        </div>
-
-        <div className="max-w-md">
-          <p className="text-xs font-semibold tracking-[0.16em] text-[#E6A391] uppercase">
-            A little more clarity, every day.
-          </p>
-          <h1 className="font-display mt-4 text-4xl leading-[1.15] font-normal tracking-tight text-ivory">
-            A quiet place for your four daily moments.
-          </h1>
-          <p className="mt-5 text-sm leading-relaxed text-[#C8D8CD]">
-            Record fasting and post-meal glucose readings with calm consistency, revisit
-            any day in your calendar, and see clear daily, month-to-date, and monthly
-            summaries.
-          </p>
-
-          <div className="mt-9 grid grid-cols-4 gap-2.5 border-t border-ivory/15 pt-7">
-            {['Morning', 'Breakfast', 'Lunch', 'Dinner'].map((moment, idx) => (
-              <div key={moment} className="rounded-xl bg-ivory/8 px-3 py-3">
-                <p className="text-[11px] text-[#A9C0B0] tabular-nums">0{idx + 1}</p>
-                <p className="mt-1 text-xs font-medium text-ivory">{moment}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <p className="text-xs text-[#8FA897]">
-          Personal glucose tracking journal · Not medical advice.
-        </p>
-      </div>
+    <div className="grid min-h-screen lg:grid-cols-[1.08fr_1fr]">
+      <AuthAmbientPanel
+        eyebrow="A little more clarity, every day."
+        headline="A quiet place for your four daily moments."
+        description="Record fasting and post-meal glucose readings with calm consistency, revisit any day in your calendar, and see clear daily, month-to-date, and monthly summaries."
+      />
 
       {/* Form Panel */}
       <div className="flex flex-col items-center justify-center px-5 py-12 sm:px-8">
@@ -100,14 +69,24 @@ export function LoginPage() {
             </div>
           </div>
 
-          <h2 className="font-display text-3xl font-medium tracking-tight text-ink">
-            Welcome back
-          </h2>
-          <p className="mt-2 text-sm text-ink-secondary">
+          <SplitHeadline
+            text="Welcome back"
+            as="h2"
+            className="font-display text-3xl font-medium tracking-tight text-ink sm:text-[2.1rem]"
+          />
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.14 }}
+            className="mt-2 text-sm text-ink-secondary"
+          >
             Sign in to continue your Sweety Journal.
-          </p>
+          </motion.p>
 
-          <form
+          <motion.form
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.48, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
             onSubmit={handleSubmit(onSubmit)}
             noValidate
             className="sweety-card mt-8 space-y-5 p-6 sm:p-8"
@@ -173,15 +152,18 @@ export function LoginPage() {
               )}
             </div>
 
-            <button
+            <motion.button
               type="submit"
+              whileTap={{ scale: 0.985 }}
               disabled={login.isPending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-medium text-ivory transition-colors hover:bg-forest-hover disabled:opacity-60"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-medium text-ivory transition-colors hover:bg-forest-hover disabled:opacity-60"
             >
               {login.isPending ? 'Signing in…' : 'Sign in'}
-              {!login.isPending && <ArrowRight className="h-4 w-4" />}
-            </button>
-          </form>
+              {!login.isPending && (
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              )}
+            </motion.button>
+          </motion.form>
 
           <p className="mt-6 text-center text-sm text-ink-secondary">
             New to Sweety?{' '}

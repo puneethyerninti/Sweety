@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FourMoments } from '../components/FourMoments';
 import { ReadingModal } from '../components/ReadingModal';
 import { ToastProvider } from '../components/Toast';
+import { getTodayYMD, shiftYMD } from '../lib/dates';
 import type { Reading } from '../types';
 
 function renderWithProviders(ui: React.ReactElement) {
@@ -21,6 +22,19 @@ function renderWithProviders(ui: React.ReactElement) {
 describe('ReadingModal validation and error handling', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/readings?') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ readings: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ error: { code: 'MOCK', message: 'Unhandled' } }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
   });
 
   it('shows exact missing value message when submitted empty', async () => {
@@ -62,22 +76,53 @@ describe('ReadingModal validation and error handling', () => {
     expect(await screen.findByText('Value must be between 40 and 600 mg/dl.')).toBeInTheDocument();
   });
 
+  it('rejects future dates with exact error message', async () => {
+    const user = userEvent.setup();
+    const tomorrow = shiftYMD(getTodayYMD(), 1);
+    renderWithProviders(
+      <ReadingModal
+        open
+        mode="create"
+        initialDate={getTodayYMD()}
+        initialSlot="morning"
+        onClose={vi.fn()}
+      />,
+    );
+
+    const dateInput = screen.getByLabelText(/^date$/i);
+    fireEvent.change(dateInput, { target: { value: tomorrow } });
+    await user.type(screen.getByLabelText(/glucose value/i), '105');
+    await user.click(screen.getByRole('button', { name: /save reading/i }));
+
+    expect(await screen.findByText('Date cannot be in the future.')).toBeInTheDocument();
+  });
+
   it('displays backend duplicate slot error clearly', async () => {
     const user = userEvent.setup();
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          error: {
-            code: 'DUPLICATE_SLOT',
-            message: 'You already have an After lunch reading for this date.',
-            fieldErrors: {
-              slot: 'You already have an After lunch reading for this date.',
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 'DUPLICATE_SLOT',
+              message: 'You already have an After lunch reading for this date.',
+              fieldErrors: {
+                slot: 'You already have an After lunch reading for this date.',
+              },
             },
-          },
-        }),
-        { status: 409, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/readings?')) {
+        return new Response(JSON.stringify({ readings: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('{}', { status: 404 });
+    });
 
     renderWithProviders(
       <ReadingModal

@@ -1,13 +1,17 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowUpRight, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ActivityChart } from '../components/ActivityChart';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DateNavigator } from '../components/DateNavigator';
 import { FourMoments } from '../components/FourMoments';
+import { CountUpNumber } from '../components/motion/CountUpNumber';
+import { DashboardSkeleton } from '../components/motion/EditorialSkeleton';
+import { SplitHeadline } from '../components/motion/SplitHeadline';
 import { ReadingModal } from '../components/ReadingModal';
 import { StatCard } from '../components/StatCard';
-import { EmptyState, ErrorBanner, LoadingPanel } from '../components/StateViews';
+import { EmptyState, ErrorBanner } from '../components/StateViews';
 import { useToast } from '../components/Toast';
 import { useCurrentUser } from '../hooks/useAuth';
 import { useDeleteReading } from '../hooks/useReadings';
@@ -67,36 +71,53 @@ export function DashboardPage() {
   const daily = report?.daily;
 
   return (
-    <div className="space-y-7 animate-fade-in">
+    <div className="space-y-7">
       {/* Header row */}
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium text-ink-muted">
+          <motion.p
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="text-xs font-medium text-ink-muted"
+          >
             {formatDayWithWeekday(selectedDate)}
-          </p>
-          <h1 className="font-display mt-1.5 text-3xl font-medium tracking-tight text-ink sm:text-[2.15rem]">
-            {greeting}, {firstName}
-          </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          </motion.p>
+          <SplitHeadline
+            text={`${greeting}, ${firstName}`}
+            className="font-display mt-1.5 text-3xl font-medium tracking-tight text-ink sm:text-[2.25rem]"
+          />
+          <motion.p
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.16 }}
+            className="mt-1 text-sm text-ink-secondary"
+          >
             A little more clarity, every day.
-          </p>
+          </motion.p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, delay: 0.12 }}
+          className="flex flex-wrap items-center gap-2.5"
+        >
           <DateNavigator date={selectedDate} onChange={setSelectedDate} />
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.97 }}
             onClick={() => openAddModal('morning')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-ivory transition-colors hover:bg-forest-hover"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-ivory shadow-[0_6px_16px_-8px_rgba(27,59,46,0.5)] transition-colors hover:bg-forest-hover"
           >
             <Plus className="h-4 w-4" />
             Log reading
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       </header>
 
       {isLoading ? (
-        <LoadingPanel label="Loading your daily journal…" />
+        <DashboardSkeleton />
       ) : isError ? (
         <ErrorBanner
           message={error instanceof Error ? error.message : 'Could not load your dashboard.'}
@@ -111,16 +132,19 @@ export function DashboardPage() {
               value={daily.average}
               format="decimal"
               tone="accent"
+              delay={0.04}
               subtitle={daily.count === 0 ? 'No readings yet' : `${daily.count} recorded`}
             />
             <StatCard
               label="Highest"
               value={daily.highest}
+              delay={0.08}
               subtitle={daily.count === 0 ? '—' : formatReadableDate(selectedDate)}
             />
             <StatCard
               label="Lowest"
               value={daily.lowest}
+              delay={0.12}
               subtitle={daily.count === 0 ? '—' : formatReadableDate(selectedDate)}
             />
             <StatCard
@@ -128,6 +152,7 @@ export function DashboardPage() {
               value={daily.count}
               unit="of 4"
               tone="sage"
+              delay={0.16}
               subtitle={daily.count === 4 ? 'Day complete' : `${4 - daily.count} remaining`}
             />
           </section>
@@ -143,14 +168,19 @@ export function DashboardPage() {
 
           {/* Reading Activity + Period Snapshot */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.55fr_1fr]">
-            <section className="sweety-card p-6">
+            <motion.section
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="sweety-card p-6"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-display text-xl font-medium text-ink">
                     Reading activity
                   </h2>
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    Daily averages across the past 14 days ending {formatReadableDate(selectedDate)}
+                    14-day daily averages · hover to inspect, click any point to jump to that day
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-sage px-2.5 py-1 text-[11px] font-medium text-sage-ink">
@@ -159,11 +189,20 @@ export function DashboardPage() {
                 </span>
               </div>
               <div className="mt-5">
-                <ActivityChart points={report.trend} selectedDate={selectedDate} />
+                <ActivityChart
+                  points={report.trend}
+                  selectedDate={selectedDate}
+                  onSelectDate={setSelectedDate}
+                />
               </div>
-            </section>
+            </motion.section>
 
-            <section className="sweety-card flex flex-col justify-between p-6">
+            <motion.section
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="sweety-card flex flex-col justify-between p-6"
+            >
               <div>
                 <h2 className="font-display text-xl font-medium text-ink">Period overview</h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
@@ -171,9 +210,9 @@ export function DashboardPage() {
                 </p>
 
                 <div className="mt-5 space-y-3.5">
-                  <div className="rounded-xl border border-line bg-ivory/70 p-4">
+                  <div className="rounded-xl border border-line bg-ivory/70 p-4 transition-colors hover:border-line-strong">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-ink-muted uppercase tracking-wide">
+                      <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">
                         Month-to-date
                       </span>
                       <span className="text-xs text-ink-muted tabular-nums">
@@ -182,20 +221,26 @@ export function DashboardPage() {
                       </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
-                      <span className="font-display tabular-nums text-2xl font-medium text-ink">
-                        {report.monthToDate.average !== null
-                          ? report.monthToDate.average.toFixed(1)
-                          : '—'}
-                      </span>
-                      {report.monthToDate.average !== null && (
-                        <span className="text-xs text-ink-muted">mg/dl avg</span>
+                      {report.monthToDate.average !== null ? (
+                        <>
+                          <CountUpNumber
+                            value={report.monthToDate.average}
+                            decimals={1}
+                            className="font-display text-2xl font-medium text-ink"
+                          />
+                          <span className="text-xs text-ink-muted">mg/dl avg</span>
+                        </>
+                      ) : (
+                        <span className="font-display text-2xl font-medium text-ink-muted">
+                          —
+                        </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-line bg-ivory/70 p-4">
+                  <div className="rounded-xl border border-line bg-ivory/70 p-4 transition-colors hover:border-line-strong">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-ink-muted uppercase tracking-wide">
+                      <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">
                         {report.monthly.label}
                       </span>
                       <span className="text-xs text-ink-muted tabular-nums">
@@ -204,13 +249,19 @@ export function DashboardPage() {
                       </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
-                      <span className="font-display tabular-nums text-2xl font-medium text-ink">
-                        {report.monthly.average !== null
-                          ? report.monthly.average.toFixed(1)
-                          : '—'}
-                      </span>
-                      {report.monthly.average !== null && (
-                        <span className="text-xs text-ink-muted">mg/dl avg</span>
+                      {report.monthly.average !== null ? (
+                        <>
+                          <CountUpNumber
+                            value={report.monthly.average}
+                            decimals={1}
+                            className="font-display text-2xl font-medium text-ink"
+                          />
+                          <span className="text-xs text-ink-muted">mg/dl avg</span>
+                        </>
+                      ) : (
+                        <span className="font-display text-2xl font-medium text-ink-muted">
+                          —
+                        </span>
                       )}
                     </div>
                   </div>
@@ -219,12 +270,12 @@ export function DashboardPage() {
 
               <Link
                 to={`/reports?date=${encodeURIComponent(selectedDate)}`}
-                className="mt-5 inline-flex items-center justify-between rounded-xl border border-sage-strong bg-sage px-4 py-3 text-sm font-medium text-forest transition-colors hover:bg-sage-strong"
+                className="group mt-5 inline-flex items-center justify-between rounded-xl border border-sage-strong bg-sage px-4 py-3 text-sm font-medium text-forest transition-colors hover:bg-sage-strong"
               >
                 Open detailed reports
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
-            </section>
+            </motion.section>
           </div>
 
           {daily.count === 0 && (

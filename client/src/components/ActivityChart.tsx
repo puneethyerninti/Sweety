@@ -1,29 +1,35 @@
-import { formatShortDate } from '../lib/dates';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { formatReadableDate, formatShortDate } from '../lib/dates';
 import type { DailyTrendPoint } from '../types';
 
 interface ActivityChartProps {
   points: DailyTrendPoint[];
   selectedDate: string;
+  onSelectDate?: (date: string) => void;
 }
 
 /**
- * Minimal editorial SVG trend chart showing real daily averages
- * over the recent 14-day window ending on the selected date.
+ * Interactive editorial SVG trend chart showing real daily averages
+ * with animated path drawing, hover crosshair, floating tooltip, and
+ * click-to-jump date navigation.
  */
-export function ActivityChart({ points, selectedDate }: ActivityChartProps) {
+export function ActivityChart({ points, selectedDate, onSelectDate }: ActivityChartProps) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
   if (points.length === 0) {
     return (
-      <div className="flex h-[170px] items-center justify-center rounded-xl border border-dashed border-line-strong bg-ivory/50 px-4 text-center text-sm text-ink-muted">
+      <div className="flex h-[190px] items-center justify-center rounded-xl border border-dashed border-line-strong bg-ivory/50 px-4 text-center text-sm text-ink-muted">
         No reading activity in the 14 days leading up to this date.
       </div>
     );
   }
 
   const width = 640;
-  const height = 190;
+  const height = 205;
   const padLeft = 42;
   const padRight = 18;
-  const padTop = 18;
+  const padTop = 22;
   const padBottom = 34;
 
   const plotW = width - padLeft - padRight;
@@ -55,17 +61,21 @@ export function ActivityChart({ points, selectedDate }: ActivityChartProps) {
       ? points.map((_, i) => i)
       : [0, Math.floor((points.length - 1) / 2), points.length - 1];
 
+  const hoveredPoint = hoveredIdx !== null ? points[hoveredIdx] : null;
+  const hoverPctX = hoveredIdx !== null ? (getX(hoveredIdx) / width) * 100 : 0;
+  const hoverPctY = hoveredPoint ? (getY(hoveredPoint.average) / height) * 100 : 0;
+
   return (
-    <div className="w-full overflow-hidden">
+    <div className="relative w-full select-none" onMouseLeave={() => setHoveredIdx(null)}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full"
+        className="h-auto w-full overflow-visible"
         role="img"
         aria-label="Daily average glucose trend over recent days"
       >
         <defs>
           <linearGradient id="sweetyArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1B3B2E" stopOpacity="0.14" />
+            <stop offset="0%" stopColor="#1B3B2E" stopOpacity="0.16" />
             <stop offset="100%" stopColor="#1B3B2E" stopOpacity="0.01" />
           </linearGradient>
         </defs>
@@ -97,35 +107,76 @@ export function ActivityChart({ points, selectedDate }: ActivityChartProps) {
           );
         })}
 
-        {/* Area fill */}
-        {areaPath && <path d={areaPath} fill="url(#sweetyArea)" />}
-
-        {/* Trend line */}
-        {points.length > 1 && (
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#1B3B2E"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {/* Hover crosshair */}
+        {hoveredIdx !== null && (
+          <line
+            x1={getX(hoveredIdx)}
+            y1={padTop}
+            x2={getX(hoveredIdx)}
+            y2={padTop + plotH}
+            stroke="#C96852"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+            opacity="0.6"
           />
         )}
 
-        {/* Data points */}
+        {/* Area fill */}
+        {areaPath && (
+          <motion.path
+            d={areaPath}
+            fill="url(#sweetyArea)"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.65, delay: 0.25 }}
+          />
+        )}
+
+        {/* Animated Trend line */}
+        {points.length > 1 && (
+          <motion.path
+            key={linePath}
+            d={linePath}
+            fill="none"
+            stroke="#1B3B2E"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={{ pathLength: 0, opacity: 0.4 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          />
+        )}
+
+        {/* Data points + generous hit targets */}
         {points.map((p, idx) => {
           const isSelected = p.date === selectedDate;
+          const isHovered = idx === hoveredIdx;
           const cx = getX(idx);
           const cy = getY(p.average);
           return (
-            <g key={p.date}>
-              <title>{`${formatShortDate(p.date)}: ${p.average.toFixed(1)} mg/dl avg (${p.count} ${p.count === 1 ? 'reading' : 'readings'})`}</title>
+            <g
+              key={p.date}
+              className={onSelectDate ? 'cursor-pointer' : undefined}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onClick={() => onSelectDate?.(p.date)}
+            >
+              <circle cx={cx} cy={cy} r={14} fill="transparent" />
+              {(isSelected || isHovered) && (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isHovered ? 10 : 9}
+                  fill="#C96852"
+                  opacity="0.16"
+                />
+              )}
               <circle
                 cx={cx}
                 cy={cy}
-                r={isSelected ? 6 : 3.8}
-                fill={isSelected ? '#C96852' : '#FCFBF8'}
-                stroke={isSelected ? '#C96852' : '#1B3B2E'}
+                r={isHovered ? 6 : isSelected ? 5.5 : 3.8}
+                fill={isSelected || isHovered ? '#C96852' : '#FCFBF8'}
+                stroke={isSelected || isHovered ? '#C96852' : '#1B3B2E'}
                 strokeWidth="2"
               />
             </g>
@@ -156,6 +207,40 @@ export function ActivityChart({ points, selectedDate }: ActivityChartProps) {
           );
         })}
       </svg>
+
+      {/* Floating interactive tooltip */}
+      <AnimatePresence>
+        {hoveredPoint && (
+          <motion.div
+            key={hoveredPoint.date}
+            initial={{ opacity: 0, y: 4, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 2, scale: 0.96 }}
+            transition={{ duration: 0.14 }}
+            className="pointer-events-none absolute z-20 rounded-xl border border-line bg-forest px-3 py-2 text-ivory shadow-[var(--shadow-popover)]"
+            style={{
+              left: `${Math.min(82, Math.max(18, hoverPctX))}%`,
+              top: `${Math.max(0, hoverPctY - 28)}%`,
+              transform: 'translate(-50%, -100%)',
+            }}
+          >
+            <p className="text-[10px] font-medium text-[#B9CFC0] whitespace-nowrap">
+              {formatReadableDate(hoveredPoint.date)}
+            </p>
+            <p className="mt-0.5 flex items-baseline gap-1 whitespace-nowrap">
+              <span className="font-display text-sm font-semibold tabular-nums">
+                {hoveredPoint.average.toFixed(1)}
+              </span>
+              <span className="text-[10px] text-[#DCE7DF]">
+                mg/dl · {hoveredPoint.count} {hoveredPoint.count === 1 ? 'entry' : 'entries'}
+              </span>
+            </p>
+            {onSelectDate && hoveredPoint.date !== selectedDate && (
+              <p className="mt-0.5 text-[9px] text-[#E6A391]">Click to open day</p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
