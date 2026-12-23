@@ -1,5 +1,5 @@
 import { BrandMark } from '../BrandMark';
-import MagicBento, { type MagicBentoItem } from '../MagicBento';
+import MagicBento, { buildBentoCurve, type MagicBentoItem } from '../MagicBento';
 import { Badge } from '../ui/badge';
 
 interface AuthAmbientPanelProps {
@@ -8,22 +8,69 @@ interface AuthAmbientPanelProps {
   description: string;
 }
 
+const SAMPLE_CURVE_VALUES = [96, 118, 108, 132, 114, 126, 110];
+const SAMPLE_BARS = [
+  { label: 'Morning', value: 92, pct: 62 },
+  { label: 'Breakfast', value: 128, pct: 86 },
+  { label: 'Lunch', value: 134, pct: 90 },
+  { label: 'Dinner', value: 118, pct: 79 },
+];
+
+function GlucoseCurvePreview() {
+  const shape = buildBentoCurve(SAMPLE_CURVE_VALUES, 360, 72);
+  return (
+    <div className="magic-bento__chart">
+      <div className="magic-bento__figure">
+        <span className="magic-bento__figure-value font-mono-meta">110.0 mg/dl</span>
+        <span className="magic-bento__figure-note">7-day rhythm</span>
+      </div>
+      <div className="magic-bento__plot">
+        <svg viewBox="0 0 360 72" preserveAspectRatio="none" aria-hidden="true">
+          <path className="magic-bento__chart-area" d={shape.area} />
+          <path className="magic-bento__chart-line" d={shape.line} pathLength={1} />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function MomentsBarsPreview() {
+  return (
+    <div className="magic-bento__bars">
+      <div className="magic-bento__figure">
+        <span className="magic-bento__figure-value font-mono-meta">4 / 4</span>
+        <span className="magic-bento__figure-note">Daily checkpoints</span>
+      </div>
+      <div className="magic-bento__bars-plot">
+        {SAMPLE_BARS.map((bar, index) => (
+          <span
+            key={bar.label}
+            className="magic-bento__bar"
+            data-peak={bar.value === 134 ? '' : undefined}
+            style={{ '--h': bar.pct / 100, '--i': index } as React.CSSProperties}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const PREVIEW_ITEMS: MagicBentoItem[] = [
   {
     id: 'preview-analytics',
-    label: 'Trend',
+    label: 'Trajectory',
     title: '14-Day Clarity',
     description: 'Interactive glucose curve across your daily moments.',
-    visual: 'analytics',
+    visual: <GlucoseCurvePreview />,
     colSpan: 2,
     rowSpan: 1,
   },
   {
     id: 'preview-bars',
-    label: 'Summary',
-    title: 'Weekly Distribution',
-    description: 'At-a-glance period averages.',
-    visual: 'dashboard',
+    label: 'Four Moments',
+    title: 'Daily Checkpoint Distribution',
+    description: 'Morning, breakfast, lunch, and dinner logged in mg/dl.',
+    visual: <MomentsBarsPreview />,
     colSpan: 2,
     rowSpan: 1,
   },
@@ -36,7 +83,7 @@ export function AuthAmbientPanel({ eyebrow, headline, description }: AuthAmbient
         <BrandMark size={34} />
         <div className="flex items-center gap-2">
           <span className="text-lg font-semibold tracking-tight">Sweety</span>
-          <Badge variant="outline" className="border-zinc-700 text-zinc-400 font-mono-meta text-[10px]">
+          <Badge variant="outline" className="border-zinc-700 font-mono-meta text-[10px] text-zinc-400">
             Journal
           </Badge>
         </div>
